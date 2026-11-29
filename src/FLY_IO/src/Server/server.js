@@ -11,6 +11,9 @@ await import('../../../../src/_functions/src/scripts/httpHandle.js');
 await import('../../../_functions/src/resources/@export.js');
 
 let PORT = 5555;
+
+
+// src\FLY_IO\src\Server\server.js
 let server = http.createServer(async (req, res) => {
 
     try {
@@ -24,17 +27,9 @@ let server = http.createServer(async (req, res) => {
                 for await (let c of req) { chunks.push(c); }
                 return Buffer.concat(chunks).toString('utf-8');
             },
-            'flushHeaders': ({ status, headers, }) => {
-                if (!res.headersSent) {
-                    res.writeHead(status, headers);
-                    res.flushHeaders();
-                }
-            },
         });
 
-        if (!res.headersSent) {
-            res.writeHead(result.status, result.headers);
-        }
+        res.writeHead(result.status, result.headers);
         res.end(result.body);
 
     } catch (e) {

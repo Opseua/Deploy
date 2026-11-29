@@ -1,8 +1,8 @@
 // src\_functions\src\scripts\httpHandle.js
 
-async function httpHandle({ method, url, /* headers, */ getBody, flushHeaders, } = {}) {
+async function httpHandle({ method, url, /* headers, */ getBody, waitUntil, } = {}) {
     let ret = { 'ret': false, }, nameFun = `SERVER`; function setRet(p1, p2) { ret = setRetRun({ p1, p2, nameFun, 'retRes': true, }); return ret; }
-    let headersFlushed = false; function retRes(ret) { let status = headersFlushed ? 200 : (ret.ret ? 200 : 400); return { status, 'headers': { 'Content-Type': 'application/json', }, 'body': JSON.stringify(ret), }; }
+    function retRes(ret) { return { 'status': ret.ret ? 200 : 400, 'headers': { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', }, 'body': JSON.stringify(ret), }; }
 
     if (method === 'OPTIONS') { return { 'status': 204, 'headers': { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': '*', }, 'body': '', }; }
     if (url.includes('favicon.ico')) { return { 'status': 204, 'headers': {}, 'body': '', }; } if (method !== 'POST') { ret = setRet(`MÉTODOS ACEITOS: POST`); return retRes(ret); }
@@ -13,51 +13,57 @@ async function httpHandle({ method, url, /* headers, */ getBody, flushHeaders, }
 
     // BODY: CHECAR OBJETO
     let isArr = Array.isArray(body.funs); let list = isArr ? body.funs : [body,]; if (list.length === 0) { ret = setRet(`INFORMAR AO MENOS UMA FUNÇÃO`); return retRes(ret); }
-    if (typeof flushHeaders === 'function') { headersFlushed = true; flushHeaders({ 'status': 200, 'headers': { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', }, }); }
+
+    // BODY ERA ARRAY → { ret, msg, res: [...] } | BODY ERA OBEJTO → retorno da função direto
+    let finish = (arr) => { if (isArr) { ret = setRet({ 'ret': arr.every((r) => r.ret), 'res': arr, }); } else { ret = arr[0]; delete ret.idx; } return retRes(ret); };
+
+    // VALIDAR A 'CASCA' DE TODAS AS FUNÇÕES (ANTES DE EXECUTAR QUALQUER UMA)
+    let rulesFun = {
+        'keepOnly': true,
+        'keys': {
+            'name': { 'required': true, 'types': ['string',], },
+            'retInf': { 'types': ['boolean',], 'default': true, },
+            'par': { 'required': true, 'types': ['object', 'array',], },
+        },
+    };
+    let checked = list.map((value, idx) => {
+        value = value || {}; let name = value.name || 'XXX', err = null, fun, retInf, par;
+        let retValidadePar = validatePar({ 'par': value, 'rules': rulesFun, 'nameFun': name, });
+        if (!retValidadePar.ret) { err = retValidadePar; } else {
+            ({ retInf, par, } = retValidadePar.res); fun = globalThis[name];
+            if (getTypeof(fun) !== 'function') { err = setRetRun({ 'p1': `FUNÇÃO NÃO ENCONTRADA '${name}'`, 'nameFun': name, }); }
+        }
+        return { idx, name, fun, retInf, par, err, };
+    });
+
+    // ALGUMA COM ERRO → NÃO EXECUTA NADA (as válidas voltam como IGNORADO)
+    if (checked.some((c) => c.err)) {
+        return finish(checked.map((c) => ({ 'idx': c.idx, ...(c.err || setRetRun({ 'p1': `IGNORADO`, 'nameFun': c.name, })), })));
+    }
 
     // EXECUTAR
-    let runOne = async (value, idx) => {
-        value = value || {}; let name = value.name || 'XXX';
-
-        let rulesFun = {
-            'keepOnly': true,
-            'keys': {
-                'name': { 'required': true, 'types': ['string',], },
-                'retInf': { 'types': ['boolean',], 'default': true, },
-                'par': { 'required': true, 'types': ['object', 'array',], },
-            },
-        };
-        let retValidadePar = validatePar({ 'par': value, 'rules': rulesFun, 'nameFun': name, }); if (!retValidadePar.ret) { return { idx, ...retValidadePar, }; } value = retValidadePar.res;
-        let { retInf, par, } = value;
-
-        let fun = globalThis[name], retFun;
-        if (getTypeof(fun) !== 'function') {
-            retFun = setRetRun({ 'p1': `FUNÇÃO NÃO ENCONTRADA '${name}'`, 'nameFun': name, });
-        } else {
-            try {
-                if (retInf) {
-                    // ESPERAR RETORNO: SIM
-                    retFun = await fun(par);
-                } else {
-                    // ESPERAR RETORNO: NÃO
-                    (async () => fun(par))().catch(() => { }); retFun = setRetRun({ 'p2': { 'ret': true, }, 'nameFun': name, });
-                }
-            } catch (e) { retFun = setRetRun({ 'p1': `${e}`, 'nameFun': name, }); }
-        }
+    let runOne = async ({ idx, name, fun, retInf, par, }) => {
+        let retFun;
+        try {
+            if (retInf) {
+                // ESPERAR RETORNO: SIM
+                retFun = await fun(par);
+            } else {
+                // ESPERAR RETORNO: NÃO
+                let p = (async () => fun(par))().catch(() => { }); if (typeof waitUntil === 'function') { waitUntil(p); } retFun = setRetRun({ 'p2': { 'ret': true, }, 'nameFun': name, });
+            }
+        } catch (e) { retFun = setRetRun({ 'p1': `${e}`, 'nameFun': name, }); }
         return { idx, ...retFun, };
     };
 
     let arr = [];
     if (body.promiseAll) {
-        await Promise.all(list.map(async (value, idx) => { arr.push(await runOne(value, idx)); }));
+        await Promise.all(checked.map(async (c) => { arr[c.idx] = await runOne(c); }));
     } else {
-        for (let [idx, value,] of list.entries()) { arr.push(await runOne(value, idx)); }
+        for (let c of checked) { arr[c.idx] = await runOne(c); }
     }
 
-    // BODY ERA ARRAY → { ret, msg, res: [...] } | BODY ERA OBEJTO → retorno da função direto
-    if (isArr) { ret = setRet({ 'ret': arr.every((r) => r.ret), 'res': arr, }); } else { ret = arr[0]; delete ret.idx; }
-
-    return retRes(ret);
+    return finish(arr);
 }
 
 globalThis['httpHandle'] = httpHandle;

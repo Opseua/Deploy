@@ -1,11 +1,11 @@
 /* eslint-disable no-undef */
 
-// src\CLOUDFLARE\src\Server\wrangler.toml
+// src\CLOUDFLARE\src\Server\server.js
 
 let isInitialized = false;
 export default {
 
-    async fetch(request, env) {
+    async fetch(request, env, ctx) {
 
         if (!isInitialized) {
             isInitialized = true;
@@ -18,30 +18,6 @@ export default {
             await import('../../../_functions/src/resources/@export.js');
         }
 
-        // let { readable, writable, } = new TransformStream();
-        // let writer = writable.getWriter();
-
-        // httpHandle({
-        //     'method': request.method,
-        //     'url': request.url,
-        //     'headers': Object.fromEntries(request.headers),
-        //     'getBody': async () => {
-        //         return await request.text();
-        //     },
-        //     'flushHeaders': () => { },
-        // }).then(result => {
-        //     writer.write(new TextEncoder().encode(result.body));
-        //     writer.close();
-        // }).catch(err => {
-        //     writer.write(new TextEncoder().encode(JSON.stringify({ 'ret': false, 'msg': `SERVER ERRO: ${err}`, })));
-        //     writer.close();
-        // });
-
-        // return new Response(readable, {
-        //     'status': 200,
-        //     'headers': { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', },
-        // });
-
         try {
 
             let result = await httpHandle({
@@ -51,7 +27,7 @@ export default {
                 'getBody': async () => {
                     return await request.text();
                 },
-                'flushHeaders': () => { },
+                'waitUntil': (p) => ctx.waitUntil(p),
             });
 
             return new Response([204, 205, 304,].includes(result.status) ? null : result.body, {
