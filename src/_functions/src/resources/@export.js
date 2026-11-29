@@ -12,7 +12,7 @@ import fs from 'fs'; globalThis['_fs'] = fs;
 // IMPORTAR TUDO
 // await import(`${rootImport}../../../Functions/src/resources/@imports.js`);
 if (process.platform === 'win32') {
-    await import('../../../../../Functions/src/resources/@imports.js');
+    try { await import('../../../../../Functions/src/resources/@imports.js'); } catch (e) { throw e; }
 } else {
     await import('../../../Functions/src/resources/@imports.js');
 }
