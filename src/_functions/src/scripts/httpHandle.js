@@ -5,7 +5,7 @@ async function httpHandle({ method, url, /* headers, */ getBody, waitUntil, } = 
     function retRes(ret) { return { 'status': ret.ret ? 200 : 400, 'headers': { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', }, 'body': JSON.stringify(ret), }; }
 
     if (method === 'OPTIONS') { return { 'status': 204, 'headers': { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': '*', }, 'body': '', }; }
-    if (url.includes('favicon.ico')) { return { 'status': 204, 'headers': {}, 'body': '', }; } if (method !== 'POST') { ret = setRet(`MÉTODOS ACEITOS: POST`); return retRes(ret); }
+    if (url.includes('favicon.ico')) { return { 'status': 204, 'headers': {}, 'body': '', }; } if (method !== 'POST') { ret = setRet(`MÉTODOS ACEITOS: [POST]`); return retRes(ret); }
 
     // BODY: PROCESSAR R IDENTIFICAR O FORMATO
     let body = ''; try { body = await getBody(); } catch (e) { } if (!body || body.trim() === '') { ret = setRet(`BODY VAZIO OU INEXISTENTE`); return retRes(ret); } try { body = JSON.parse(body); }
