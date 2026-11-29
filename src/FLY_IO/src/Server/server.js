@@ -54,13 +54,15 @@ server.listen(PORT, () => { console.log(`SERVER HTTP RODANDO NA PORTA ${PORT}`);
 
 
 // TESTES
-let rootImport = `${process.platform === 'win32' ? '../../' : ''}`;
-await import(`${rootImport}../Functions/src/teste.js`);
+if (engSystem === 'WINDOWS') {
+    let rootImport = `${process.platform === 'win32' ? '../../' : ''}`;
+    await import(`${rootImport}../Functions/src/teste.js`);
 
-console.log('→', 'server.js', 111);
-await prepareAll(); // PREPARAR TUDO ANTES DE INICIAR
-console.log('→', 'server.js', 222, config.passwordRaw);
+    console.log('→', 'server.js', 111);
+    await prepareAll(); // PREPARAR TUDO ANTES DE INICIAR
+    console.log('→', 'server.js', 222, config.passwordRaw);
 
-thisIgnore = runTeste; await runTeste();
+    thisIgnore = runTeste; await runTeste();
+}
 
 
