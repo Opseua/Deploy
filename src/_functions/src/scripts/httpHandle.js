@@ -1,10 +1,7 @@
-// src/scripts/server.js
+// src\_functions\src\scripts\httpHandle.js
 
-// COMPARTILHADO
-await import('../../../src/src/resources/@functions.js');
-
-async function serverHandle({ method, url, /* headers, */ getBody, flushHeaders, } = {}) {
-    let ret = { 'ret': false, }, nameFun = `SERVER`; function setRet(p1, p2) { ret = setRetRunV2({ p1, p2, nameFun, 'retRes': true, }); return ret; }
+async function httpHandle({ method, url, /* headers, */ getBody, flushHeaders, } = {}) {
+    let ret = { 'ret': false, }, nameFun = `SERVER`; function setRet(p1, p2) { ret = setRetRun({ p1, p2, nameFun, 'retRes': true, }); return ret; }
     let headersFlushed = false; function retRes(ret) { let status = headersFlushed ? 200 : (ret.ret ? 200 : 400); return { status, 'headers': { 'Content-Type': 'application/json', }, 'body': JSON.stringify(ret), }; }
 
     if (method === 'OPTIONS') { return { 'status': 204, 'headers': { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': '*', }, 'body': '', }; }
@@ -35,7 +32,7 @@ async function serverHandle({ method, url, /* headers, */ getBody, flushHeaders,
 
         let fun = globalThis[name], retFun;
         if (getTypeof(fun) !== 'function') {
-            retFun = setRetRunV2({ 'p1': `FUNÇÃO NÃO ENCONTRADA '${name}'`, 'nameFun': name, });
+            retFun = setRetRun({ 'p1': `FUNÇÃO NÃO ENCONTRADA '${name}'`, 'nameFun': name, });
         } else {
             try {
                 if (retInf) {
@@ -43,9 +40,9 @@ async function serverHandle({ method, url, /* headers, */ getBody, flushHeaders,
                     retFun = await fun(par);
                 } else {
                     // ESPERAR RETORNO: NÃO
-                    (async () => fun(par))().catch(() => { }); retFun = setRetRunV2({ 'p2': { 'ret': true, }, 'nameFun': name, });
+                    (async () => fun(par))().catch(() => { }); retFun = setRetRun({ 'p2': { 'ret': true, }, 'nameFun': name, });
                 }
-            } catch (e) { retFun = setRetRunV2({ 'p1': `${e}`, 'nameFun': name, }); }
+            } catch (e) { retFun = setRetRun({ 'p1': `${e}`, 'nameFun': name, }); }
         }
         return { idx, ...retFun, };
     };
@@ -63,6 +60,6 @@ async function serverHandle({ method, url, /* headers, */ getBody, flushHeaders,
     return retRes(ret);
 }
 
-globalThis['serverHandle'] = serverHandle;
+globalThis['httpHandle'] = httpHandle;
 
 

@@ -12,8 +12,10 @@ PASTA_*/
 # IGNORAR [NAO]
 !src/FLY_IO/
 !src/FLY_IO/**
-!src/src/
-!src/src/**
+!src/_functions/
+!src/_functions/**
+!src/Functions/
+!src/Functions/**
 
 # IGNORAR [SIM]
 **/node_modules

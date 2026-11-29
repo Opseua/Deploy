@@ -7,7 +7,7 @@ on:
     branches: [main]
     paths:
       - 'src/CLOUDFLARE/**'
-      - 'src/src/**'
+      - 'src/_functions/**'
       - '.github/workflows/deployCloudflare.yml'
   workflow_dispatch:
 
@@ -25,7 +25,11 @@ jobs:
 
       - uses: actions/checkout@v4
 
-      # wrangler faz o bundle (esbuild) e resolve o import de 'src/src/***'
+      # INJETA O PROJETO 'Functions' EM 'src/Functions'
+      - name: Baixar Functions
+        run: git clone --depth 1 https://github.com/Opseua/Functions.git src/Functions
+
+      # wrangler faz o bundle (esbuild) e resolve o import de 'src/Functions/***'
       - uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}

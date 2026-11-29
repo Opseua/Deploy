@@ -1,25 +1,27 @@
 /* eslint-disable no-undef */
 
-// src/CLOUDFLARE/src/Server/server.js
+// src\CLOUDFLARE\src\Server\wrangler.toml
 
 let isInitialized = false;
-
 export default {
 
     async fetch(request, env) {
 
         if (!isInitialized) {
             isInitialized = true;
-            globalThis['env'] = env;
+            globalThis['envTemp'] = env;
 
             // LÓGICA DO SERVIDOR
-            await import('../../../../src/src/scripts/server.js');
+            await import('../../../../src/_functions/src/scripts/httpHandle.js');
+
+            // [compartilhado]
+            await import('../../../_functions/src/resources/@export.js');
         }
 
         let { readable, writable, } = new TransformStream();
         let writer = writable.getWriter();
 
-        serverHandle({
+        httpHandle({
             'method': request.method,
             'url': request.url,
             'headers': Object.fromEntries(request.headers),

@@ -1,20 +1,21 @@
-/* eslint-disable custom/regraA */
+// src\FLY_IO\src\server.js
 
-// src/FLY_IO/src/server.js
+/* eslint-disable custom/regraA */
 
 import os from 'os'; import { spawn } from 'child_process'; import { chmodSync, existsSync } from 'fs'; import { Socket } from 'net';
 
 let engName = os.platform()?.startsWith('win') ? 'WINDOWS' : 'LINUX'; let _loadedScripts = new Set(), fileWindows; if (engName === 'WINDOWS') { fileWindows = process.env.fileWindows.replaceAll('\\', '/'); }
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 
 // ── Inicia um executável
 function startBin({ label, win, linux, args = [], }) {
     let bin = engName === 'WINDOWS' ? win : linux; if (engName === 'LINUX' && existsSync(linux)) { chmodSync(linux, 0o755); } let proc = spawn(bin, args, { 'stdio': 'inherit', });
-    proc.on('exit', (code) => { console.error(`[${label}] saiu com código ${code}`); process.exit(code); }); console.log(`[${label}] iniciado`); return proc;
+    proc.on('exit', (code) => { console.error(`[${label}] saiu com código ${code}`); process.exit(code); }); console.log(`[${label}] iniciado\n`); return proc;
 }
 
 // ── Importa um script JS
 async function startScript({ label, path, }) {
-    try { await import(path); _loadedScripts.add(label); console.log(`[${label}] iniciado`); } catch (catchErr) { console.error(`[${label}] erro:`, catchErr.message); process.exit(1); }
+    try { await import(path); _loadedScripts.add(label); console.log(`[${label}] iniciado\n`); } catch (catchErr) { console.error(`[${label}] erro:`, catchErr.message); process.exit(1); }
 }
 
 // ── Checa se processo está rodando
@@ -52,33 +53,33 @@ async function waitAndNotify({ executables = [], ports = [], scripts = [], }) {
 }
 
 // ########################### EXECUTÁVEIS
-let syncthingZOutros = `${fileWindows}/PORTABLE-Syncthing/z_OUTROS`, zOutros = new URL('./z_OUTROS', import.meta.url).pathname;
+import { fileURLToPath } from 'url'; let syncthingZOutros = `${fileWindows}/PORTABLE-Syncthing/z_OUTROS`, zOutros = fileURLToPath(new URL('./z_OUTROS', import.meta.url));
 startBin({
-    'linux': `${zOutros}/PORTABLE-frp/frps_linux_amd64`, 'args': ['-c', `${zOutros}/PORTABLE-frp/frps.toml`,], 'label': 'frps', 'win': `${syncthingZOutros}/PORTABLE-frp/frps.exe`,
+    'linux': `${zOutros}/PORTABLE-frp/frps`, 'args': ['-c', `${zOutros}/PORTABLE-frp/frps.toml`,], 'label': 'frps', 'win': `${syncthingZOutros}/PORTABLE-frp/frps.exe`,
 });
 startBin({
     'linux': `${zOutros}/PORTABLE-NATS/nats-server`, 'args': ['-c', `${zOutros}/PORTABLE-NATS/nats-server.conf`,], 'label': 'nats', 'win': `${syncthingZOutros}/PORTABLE-NATS/nats-server.exe`,
 });
-startBin({
-    'linux': `${zOutros}/PORTABLE-frp/frpc_linux_amd64`, 'args': ['-c', `${zOutros}/PORTABLE-frp/frpc.toml`,], 'label': 'frpc', 'win': `${syncthingZOutros}/PORTABLE-frp/frpc.exe`,
+await sleep(1500); startBin({
+    'linux': `${zOutros}/PORTABLE-frp/frpc`, 'args': ['-c', `${zOutros}/PORTABLE-frp/frpc.toml`,], 'label': 'frpc', 'win': `${syncthingZOutros}/PORTABLE-frp/frpc.exe`,
 });
 
 // ########################### SCRIPTS
-startScript({ 'label': 'Connection', 'path': './Connection/server.js', });
 startScript({ 'label': 'Server', 'path': './Server/server.js', });
+startScript({ 'label': 'Connection', 'path': './Connection/server.js', });
 
 // ########################### NOTIFY
 waitAndNotify({
     'executables': [
         'nats-server',
-        'frps_linux_amd64',
+        'frps',
     ],
     // 'ports': [
     //     999
     // ],
     'scripts': [
-        'Connection',
         'Server',
+        'Connection',
     ],
 });
 
@@ -88,26 +89,30 @@ waitAndNotify({
 
 
 
-import http from 'http';
 
+
+
+
+// ###################### SERVIDOR HTTP PURO PARA TESTAR O GOOGLE SHEETS ######################
+await sleep(3000); import http from 'http'; let PORT = 5384; let server = http.createServer((req, res) => {
+    let chunks = []; req.on('data', (c) => { chunks.push(c); }); req.on('end', async () => {
+        let start = Date.now(), body = {}, ret; try { let raw = Buffer.concat(chunks).toString('utf-8'); body = raw ? JSON.parse(raw) : {}; ret = await googleSheetsNew(body); }
+        catch (catchErr) { ret = { 'ret': false, 'msg': `SERVER: ERRO | ${catchErr.message || catchErr}`, }; } ret['ms'] = Date.now() - start;
+        res.writeHead(ret.ret ? 200 : 500, { 'Content-Type': 'application/json; charset=utf-8', }); res.end(JSON.stringify(ret));
+    });
+}); server.listen(PORT, () => { console.log(`\nSERVER GOOGLE SHEETS RODANDO NA PORTA ${PORT}\n`); });
 
 // ###################### HELPERS (SUBSTITUEM 'regex()' E OUTRAS GLOBALS DO SEU ECOSSISTEMA) ######################
-function regexSimple({ pattern, text, }) { try { return new RegExp(pattern, 'i').test(text); } catch { return false; } }
-
-function rangeParse(r) {
+function regexSimple({ pattern, text, }) { try { return new RegExp(pattern, 'i').test(text); } catch { return false; } } function rangeParse(r) {
     let [t, a,] = r.split('!'); if (!a) { a = t; t = false; } let [p1, p2 = '',] = a.split(':'); let re = /^([A-Z]+)?(\d+)?$/i; let m1 = p1.match(re) || [], m2 = p2.match(re) || [];
     let c1 = m1[1]?.toUpperCase() || false, c2 = m2[1]?.toUpperCase() || false; let l1 = m1[2] ? +m1[2] : false, l2 = m2[2] ? +m2[2] : false; if (l1 && l2 && l2 < l1) { l2 = l1; }
     let tab = t || false; let colSta = c1 || false; let colEnd = c2 || false; let linSta = l1 || 1; let linEnd = l2 || false; return { tab, colSta, linSta, colEnd, linEnd, };
-}
-
-function formattingData(values) {
+} function formattingData(values) {
     return values.map(row => row.map(v => {
         if (typeof v === 'number' && Number.isInteger(v) && String(v).length > 14) { return `'${v}`; }
         if (typeof v === 'string') { if (!isNaN(Number(v))) { return `'${v}`; } let vTemp = v.toLowerCase(); if (vTemp === 'true' || vTemp === 'false') { return `'${v}`; } } return v;
     }));
 }
-
-function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 
 // ###################### GOOGLE SHEETS NEW (VERSÃO STANDALONE — SEM 'api'/'regexE'/'configStorage'/'notification'/'logConsole') ######################
 async function googleSheetsNew(inf = {}) {
@@ -245,24 +250,5 @@ async function googleSheetsNew(inf = {}) {
     } catch (catchErr) { ret['ret'] = false; ret['msg'] = `${nameFun}: ERRO | ${catchErr.message || catchErr}`; }
     return { ...({ 'ret': ret.ret, }), ...(ret.msg && { 'msg': ret.msg, }), ...(ret.hasOwnProperty('res') && { 'res': ret.res, }), };
 }
-
-// ###################### SERVIDOR HTTP PURO ######################
-let PORT = 5384;
-let server = http.createServer((req, res) => {
-    let chunks = [];
-    req.on('data', (c) => { chunks.push(c); });
-    req.on('end', async () => {
-        let start = Date.now(), body = {}, ret;
-        try {
-            let raw = Buffer.concat(chunks).toString('utf-8');
-            body = raw ? JSON.parse(raw) : {};
-            ret = await googleSheetsNew(body);
-        } catch (catchErr) { ret = { 'ret': false, 'msg': `SERVER: ERRO | ${catchErr.message || catchErr}`, }; }
-        ret['ms'] = Date.now() - start;
-        res.writeHead(ret.ret ? 200 : 500, { 'Content-Type': 'application/json; charset=utf-8', });
-        res.end(JSON.stringify(ret));
-    });
-});
-server.listen(PORT, () => { console.log(`SERVER FLY RODANDO NA PORTA ${PORT}`); });
 
 

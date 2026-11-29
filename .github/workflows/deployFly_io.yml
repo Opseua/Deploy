@@ -7,7 +7,7 @@ on:
     branches: [main]
     paths:
       - 'src/FLY_IO/**'
-      - 'src/src/**'
+      - 'src/_functions/**'
       - '.dockerignore'
       - '.github/workflows/deployFly_io.yml'
   workflow_dispatch:
@@ -29,6 +29,13 @@ jobs:
           curl -s -H "Title:🕗 Deploy" -d 'GitHub Actions (Fly.io) 🟣' "https://ntfy.sh/${{ secrets.NTFY_CHANNEL }}"
 
       - uses: actions/checkout@v4
+
+      # INJETA O PROJETO 'Functions' EM 'src/Functions' (SEM O .git)
+      - name: Baixar Functions
+        run: |
+          git clone --depth 1 https://github.com/Opseua/Functions.git src/Functions
+          rm -rf src/Functions/.git
+
       - uses: superfly/flyctl-actions/setup-flyctl@master
 
       # Prepara o segredo no Fly.io antes do deploy
@@ -40,5 +47,5 @@ jobs:
           )
           flyctl secrets set "${MY_VARS[@]}" --stage --config src/FLY_IO/fly.toml
 
-      # CONTEXTO = RAIZ DO REPO ('.'), assim o Docker enxerga 'src/src/***'
+      # CONTEXTO = RAIZ DO REPO ('.'), assim o Docker enxerga 'src/_functions/***' e 'src/Functions/***'
       - run: flyctl deploy . --config src/FLY_IO/fly.toml --dockerfile src/FLY_IO/Dockerfile --remote-only
