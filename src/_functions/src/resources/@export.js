@@ -6,10 +6,14 @@ globalThis['envTemp'] = process.env;
 // LIBS (NATIVAS)
 import fs from 'fs'; globalThis['_fs'] = fs;
 
-// CAMINHO PADRÃO DE IMPORT
-let rootImport = `${process.platform === 'win32' ? '../../' : ''}`;
-
 // IMPORTAR TUDO
-try { await import(`${rootImport}../../../Functions/src/resources/@imports.js`); } catch (e) { throw e; } // MANTER DENTRO DE try catch!!!
+// let rootImport = `${process.platform === 'win32' ? '../../' : ''}`;
+// try { await import(`${rootImport}../../../Functions/src/resources/@imports.js`); } catch (e) { throw e; } // MANTER DENTRO DE try catch!!!
+
+if (process.platform === 'win32') {
+    try { await import('../../../../../Functions/src/resources/@imports.js'); } catch (e) { throw e; }
+} else {
+    await import('../../../Functions/src/resources/@imports.js');
+}
 
 
