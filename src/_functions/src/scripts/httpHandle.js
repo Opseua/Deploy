@@ -58,7 +58,7 @@ async function httpHandle({ method, url, /* headers, */ getBody, waitUntil, } = 
 
     let arr = [];
     if (body.promiseAll) {
-        await Promise.all(checked.map(async (c) => { arr[c.idx] = await runOne(c); }));
+        await Promise.all(checked.map(async (c) => { arr.push(await runOne(c)); }));
     } else {
         for (let c of checked) { arr[c.idx] = await runOne(c); }
     }
