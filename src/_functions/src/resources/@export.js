@@ -10,8 +10,6 @@ import fs from 'fs'; globalThis['_fs'] = fs;
 let rootImport = `${process.platform === 'win32' ? '../../' : ''}`;
 
 // IMPORTAR TUDO
-// await import(`${rootImport}../../../Functions/src/resources/@imports.js`);
+try { await import(`${rootImport}../../../Functions/src/resources/@imports.js`); } catch (e) { throw e; } // MANTER DENTRO DE try catch!!!
 
 
-// Versão 1 (não deu certo)
-try { await import(`${rootImport}../../../Functions/src/resources/@imports.js`); } catch (e) { throw e; }
