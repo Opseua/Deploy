@@ -36,6 +36,13 @@ internal_port = 5555
 [[services.ports]]
 port = 443
 force_https = false
+handlers = ["tls", "http"]
+
+[[services]]
+protocol = "tcp"
+internal_port = 5555
+[[services.ports]]
+port = 5555
 handlers = ["tls"]
 
 ###################################################### <FAIXA 900> [frp]
