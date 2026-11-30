@@ -119,7 +119,7 @@ async function googleSheetsNew(inf = {}) {
     let ret = { 'ret': false, }, nameFun = `GOOGLE SHEET NEW`;
     try {
         let { action, id, tab, range, values, lineStart = 1, lineEnd, qtdLines, destinations = [{},], searchs = [], raw, ignoreFormatting = false, attempts = 2, tabId, token, } = inf;
-        let isArr = Array.isArray(range); let errAll = ''; let baseUrl = `https://sheets.googleapis.com/v4/spreadsheets/${id}`;
+        let isArr = getTypeof(range) === 'array'; let errAll = ''; let baseUrl = `https://sheets.googleapis.com/v4/spreadsheets/${id}`;
         let actions = ['get', 'update', 'addInLastLine', 'addInNewLine', 'deleteLine', 'copy', 'search',];
 
         if (!token) { ret['msg'] = `${nameFun}: ERRO | INFORMAR O 'token'`; return ret; }
@@ -218,7 +218,7 @@ async function googleSheetsNew(inf = {}) {
                                 if (actName === 'deleteLine' && !tabId) { retAct = { 'ret': false, 'msg': `${nameFun} [deleteLine]: ERRO | INFORMAR 'tabId' (NÚMERO) NO TOPO DA SEARCH`, }; }
                                 else if (actName === 'update' && !subAct.col) { retAct = { 'ret': false, 'msg': `${nameFun} [update]: ERRO | INFORMAR 'col'`, }; }
                                 else {
-                                    let sRange = Array.isArray(subAct.col) ? subAct.col.map(c => `${c}${lineNum}`) : `${subAct.col}${lineNum}`;
+                                    let sRange = getTypeof(subAct.col) === 'array' ? subAct.col.map(c => `${c}${lineNum}`) : `${subAct.col}${lineNum}`;
                                     infAct.tab = (actName === 'deleteLine' ? tabId : tab); infAct.action = actName;
                                     if (actName === 'update') { infAct.range = sRange; } if (actName === 'deleteLine') { infAct.lineStart = lineNum; infAct.qtdLines = 1; }
                                     retAct = await googleSheetsNew(infAct);

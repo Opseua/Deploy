@@ -12,7 +12,7 @@ async function httpHandle({ method, url, /* headers, */ getBody, waitUntil, } = 
     catch (e) { ret = setRet(`BODY NÃO É UM JSON VÁLIDO`); return retRes(ret); } if (getTypeof(body) !== 'object') { ret = setRet(`BODY DEVE SER {'name','par'} OU {'funs': [{'name','par'}]}`); return retRes(ret); }
 
     // BODY: CHECAR OBJETO
-    let isArr = Array.isArray(body.funs); let list = isArr ? body.funs : [body,]; if (list.length === 0) { ret = setRet(`INFORMAR AO MENOS UMA FUNÇÃO`); return retRes(ret); }
+    let isArr = getTypeof(body.funs) === 'array'; let list = isArr ? body.funs : [body,]; if (list.length === 0) { ret = setRet(`INFORMAR AO MENOS UMA FUNÇÃO`); return retRes(ret); }
 
     // BODY ERA ARRAY → { ret, msg, res: [...] } | BODY ERA OBEJTO → retorno da função direto
     let finish = (arr) => { if (isArr) { ret = setRet({ 'ret': arr.every((r) => r.ret), 'res': arr, }); } else { ret = arr[0]; delete ret.idx; } return retRes(ret); };
@@ -50,7 +50,7 @@ async function httpHandle({ method, url, /* headers, */ getBody, waitUntil, } = 
                 retFun = await fun(par);
             } else {
                 // ESPERAR RETORNO: NÃO
-                let p = (async () => fun(par))().catch(() => { }); if (typeof waitUntil === 'function') { waitUntil(p); } retFun = setRetRun({ 'p2': { 'ret': true, }, 'nameFun': name, });
+                let p = (async () => fun(par))().catch(() => { }); if (getTypeof(waitUntil) === 'function') { waitUntil(p); } retFun = setRetRun({ 'p2': { 'ret': true, }, 'nameFun': name, });
             }
         } catch (e) { retFun = setRetRun({ 'p1': `${e}`, 'nameFun': name, }); }
         return { idx, ...retFun, };
