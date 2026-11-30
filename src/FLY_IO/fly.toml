@@ -16,34 +16,27 @@ memory = "256mb"
 
 [[services]]
 protocol = "tcp"
-internal_port = 5555
-[[services.ports]]
-port = 5555
-handlers = ["tls"]
-
-[[services]]
-protocol = "tcp"
 internal_port = 7777
 [[services.ports]]
 port = 7777
 handlers = ["tls"]
 
 ###################################################### SERVIÇO PRINCIPAL (SEM INFORMAR PORTA NO URL)
-# [[services]]
-# protocol = "tcp"
-# internal_port = 5384 # PORTA LOCAL DO SERVIÇO
-# [[services.ports]]
-# port = 80
-# force_https = false
-# handlers = ["http"]
+[[services]]
+protocol = "tcp"
+internal_port = 5555
+[[services.ports]]
+port = 80
+force_https = false
+handlers = ["http"]
 
-# [[services]]
-# protocol = "tcp"
-# internal_port = 5384 # PORTA LOCAL DO SERVIÇO
-# [[services.ports]]
-# port = 443
-# force_https = false
-# handlers = ["tls"]
+[[services]]
+protocol = "tcp"
+internal_port = 5555
+[[services.ports]]
+port = 443
+force_https = false
+handlers = ["tls"]
 
 ###################################################### <FAIXA 900> [frp]
 
