@@ -31,20 +31,20 @@ jobs:
 
 
       # ********************************************************************************** SUB-PROJETO → Server
-      - uses: cloudflare/wrangler-action@v3
-        with:
-          wranglerVersion: '4'
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          workingDirectory: src/CLOUDFLARE/src/Server
-          command: deploy
-          secrets: |
-            confSecurityPass
-            NTFY_CHANNEL
+      # - uses: cloudflare/wrangler-action@v3
+      #   with:
+      #     wranglerVersion: '4'
+      #     apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      #     accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      #     workingDirectory: src/CLOUDFLARE/src/Server
+      #     command: deploy
+      #     secrets: |
+      #       confSecurityPass
+      #       NTFY_CHANNEL
             
-        env:
-          confSecurityPass: ${{ secrets.confSecurityPass }}
-          NTFY_CHANNEL: ${{ secrets.NTFY_CHANNEL }}
+      #   env:
+      #     confSecurityPass: ${{ secrets.confSecurityPass }}
+      #     NTFY_CHANNEL: ${{ secrets.NTFY_CHANNEL }}
           
 
       # ********************************************************************************** SUB-PROJETO → Ws
