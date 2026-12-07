@@ -7,7 +7,7 @@ let clientIndex = 0; let isPs = process.env.PROMPT;
 async function runClientA(clientIndex) {
     // FAZER A CONEXÃO
     let infClientConnect = [
-        { 'label': `LOC_${clientIndex}`, 'room': `CLIENT_${clientIndex}`, 'host': '127.0.0.1', 'portA': false, }, // OBRIGATÓRIO: label, room e host (host só é opcional no 'LOC', cujo padrão é '127.0.0.1')
+        { 'label': `LOC_${clientIndex}`, 'room': `CLIENT_${clientIndex}`, 'host': 'ws.opseua.workers.dev', 'port': false, }, // OBRIGATÓRIO: label, room e host (host só é opcional no 'LOC', cujo padrão é '127.0.0.1')
         // { 'label': 'WEB', 'room': 'NODE', 'host': '5.161.52.5', 'port': '5489', 'confSecurityPass': 'SENHA_AQUI', }, // 'port' e 'confSecurityPass' são opcionais (senão usa o padrão do client.js)
     ];
     await clientConnect(infClientConnect); // sem 'await' o código segue sem esperar os servidores conectarem
@@ -51,7 +51,8 @@ clientIndex++; if (isPs) { runClientA(clientIndex); }
 async function runClientB(clientIndex) {
     // FAZER A CONEXÃO
     let infClientConnect = [
-        { 'label': `LOC_${clientIndex}`, 'room': `CLIENT_${clientIndex}`, 'host': '127.0.0.1', }, // OBRIGATÓRIO: label, room e host (host só é opcional no 'LOC', cujo padrão é '127.0.0.1')
+        // { 'label': `LOC_${clientIndex}`, 'room': `CLIENT_${clientIndex}`, 'host': '127.0.0.1', }, // OBRIGATÓRIO: label, room e host (host só é opcional no 'LOC', cujo padrão é '127.0.0.1')
+        { 'label': `LOC_${clientIndex}`, 'room': `CLIENT_${clientIndex}`, 'host': 'ws.opseua.workers.dev', 'port': false, },
     ];
     await clientConnect(infClientConnect); // sem 'await' o código segue sem esperar os servidores conectarem
 

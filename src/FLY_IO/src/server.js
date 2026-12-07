@@ -65,9 +65,8 @@ await sleep(1500); startBin({
 });
 
 // ########################### SCRIPTS
-// startScript({ 'label': 'Server', 'path': './Server/server.js', });
+startScript({ 'label': 'Server', 'path': './Server/serverFlyio.js', });
 // startScript({ 'label': 'Connection', 'path': './Connection/server.js', });
-startScript({ 'label': 'Ws', 'path': './Ws/serverFly.js', });
 
 // ########################### NOTIFY
 waitAndNotify({
@@ -79,9 +78,8 @@ waitAndNotify({
     //     999
     // ],
     'scripts': [
-        // 'Server',
+        'Server',
         // 'Connection',
-        'Ws',
     ],
 });
 

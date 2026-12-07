@@ -1,4 +1,4 @@
-# .github/workflows/deployCloudflare.yml
+# .github\workflows\deployCloudflare.yml
 
 name: Deploy Cloudflare
 
@@ -29,36 +29,20 @@ jobs:
       - name: Baixar Functions
         run: git clone --depth 1 https://github.com/Opseua/Functions.git src/Functions
 
-
       # ********************************************************************************** SUB-PROJETO → Server
-      # - uses: cloudflare/wrangler-action@v3
-      #   with:
-      #     wranglerVersion: '4'
-      #     apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      #     accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      #     workingDirectory: src/CLOUDFLARE/src/Server
-      #     command: deploy
-      #     secrets: |
-      #       confSecurityPass
-      #       NTFY_CHANNEL
-            
-      #   env:
-      #     confSecurityPass: ${{ secrets.confSecurityPass }}
-      #     NTFY_CHANNEL: ${{ secrets.NTFY_CHANNEL }}
-          
-
-      # ********************************************************************************** SUB-PROJETO → Ws
       - uses: cloudflare/wrangler-action@v3
         with:
           wranglerVersion: '4'
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          workingDirectory: src/CLOUDFLARE/src/Ws
+          workingDirectory: src/CLOUDFLARE/src/Server
           command: deploy
           secrets: |
             confSecurityPass
+            NTFY_CHANNEL
         env:
           confSecurityPass: ${{ secrets.confSecurityPass }}
+          NTFY_CHANNEL: ${{ secrets.NTFY_CHANNEL }}
 
       - name: Notificar sucesso
         if: success()
@@ -69,3 +53,7 @@ jobs:
         if: failure()
         run: |
           curl -s -H "Title:❌ Deploy" -d 'GitHub Actions (Cloudflare)' "https://ntfy.sh/${{ secrets.NTFY_CHANNEL }}"
+          
+      # **********************************************************************************
+
+

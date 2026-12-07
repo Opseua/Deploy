@@ -1,4 +1,4 @@
-// src\CLOUDFLARE\src\Ws\serverCloudflare.js
+// src\CLOUDFLARE\src\Server\serverCloudflare.js
 
 /* global WebSocketPair, Response */
 

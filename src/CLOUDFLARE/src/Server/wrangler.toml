@@ -1,10 +1,18 @@
 # src\CLOUDFLARE\src\Server\wrangler.toml
 
-name = "server"
-main = "server.js"
-compatibility_date = "2025-01-01"
-compatibility_flags = ["nodejs_compat"]
+name = "ws"
+main = "serverCloudflare.js"
+compatibility_date = "2025-09-01"
 workers_dev = true
 
 [observability]
 enabled = true
+
+# Durable Object (guarda as salas). Mantenha a classe 'Hub' e a tag 'v1': é o que já existe no Worker 'ws'
+[[durable_objects.bindings]]
+name = "HUB"
+class_name = "Hub"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Hub"]

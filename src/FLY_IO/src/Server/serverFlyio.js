@@ -1,4 +1,4 @@
-// src\FLY_IO\src\Ws\serverFly.io.js
+// src\FLY_IO\src\Server\serverFlyio.js
 
 // HANDLE do Fly.io: só sabe iniciar o servidor aqui (http + 'ws' do Node). Toda a lógica está em '_functions/src/scripts/Ws/handle.js'.
 // Aqui as salas ficam em memória (um único processo), igual ao servidor Node original.
@@ -51,4 +51,4 @@ wss.on('connection', (ws, req) => {
 server.on('upgrade', (req, socket, head) => { try { wss.handleUpgrade(req, socket, head, (ws) => wss.emit('connection', ws, req)); } catch (catchErr) { logError({ 'where': 'upgrade erro', catchErr, }); socket.destroy(); } });
 
 server.on('error', (catchErr) => { logError({ 'where': 'HTTP server erro', catchErr, }); process.exit(1); });
-server.listen(portWsHttp, '0.0.0.0', () => console.log(`🌐 [Ws] RODANDO NA PORTA: ${portWsHttp} (WS/HTTP)`));
+server.listen(portWsHttp, '0.0.0.0', () => console.log(`<<Server>> RODANDO NA PORTA: ${portWsHttp} (WS/HTTP)`));
