@@ -1,34 +1,23 @@
-// src\_functions\src\scripts\handleWs.js
+// src\_functions\src\scripts\Ws\handle.js
 
 /*
  * LÓGICA do servidor WS (salas, maxAwait, resposta por messageId, HTTP GET/POST, GET_CLIENTS). NADA daqui sabe de provedor.
  * Quem sabe de provedor é o HANDLE (src\CLOUDFLARE\src\Ws\server.js e src\FLY_IO\src\Ws\server.js): ele só entrega 'host' e repassa os eventos.
  *
- *   let ws = createWs({ psw, members, all, info, send, });
- *     psw     → () => senha do servidor
- *     members → (room) => [conexões da sala]                 (a conexão é o objeto do provedor: WebSocket do 'ws' no Fly, WebSocket do Durable Object na Cloudflare)
- *     all     → () => [todas as conexões]                    (GET_CLIENTS)
- *     info    → (conn) => { room, advanced, connection, type, }   (o que 'connect' devolveu em 'info', guardado pelo handle)
- *     send    → (conn, text) => void                         (NÃO pode lançar erro se a conexão já caiu)
+ *   let ws = handle({ confSecurityPass, members, all, info, send, });
+ *     confSecurityPass     → () => senha do servidor
+ *     members              → (room) => [conexões da sala]                 (a conexão é o objeto do provedor: WebSocket do 'ws' no Fly, WebSocket do Durable Object na Cloudflare)
+ *     all                  → () => [todas as conexões]                    (GET_CLIENTS)
+ *     info                 → (conn) => { room, advanced, connection, type, }   (o que 'connect' devolveu em 'info', guardado pelo handle)
+ *     send                 → (conn, text) => void                         (NÃO pode lançar erro se a conexão já caiu)
  *
  *   ws.http({ method, url, getBody, })  → Promise<{ status, headers, body, }>   getBody(maxBytes) → string | null (null = passou do limite)
  *   ws.connect({ url, headers, })       → { ok: true, info, } | { ok: false, code, frame, }   (recusa: mandar 'frame', fechar com 'code')
  *   ws.message({ conn, raw, })          → void   (texto ou bytes do frame recebido)
  */
 
-export let bodyBytesMaxWs = 500 * 1024; // limite do frame WebSocket (500KB). Igual ou maior → 'BODY MUITO GRANDE MANDE POR HTTP'
-export let bodyBytesMaxHttp = 50 * 1024 * 1024; // limite do body do HTTP (50MB)
-export let maxAwaitMax = 300; // maior maxAwait aceito (5 minutos)
+import { setRet, formatDate, genMessageId, bodyBytesMaxWs, bodyBytesMaxHttp, maxAwaitMax } from './utilities.js';
 
-function setRet({ ret, tag, msg, res, }) { ret = !!ret; return { ret, 'msg': `${tag}: ${ret ? 'OK' : 'ERRO'}${msg ? ` | ${msg}` : ''}`, ...(res !== undefined && { res, }), }; }
-function formatDate({ date = new Date(), full = true, } = {}) {
-    let p = (n, size = 2) => String(n).padStart(size, '0'); let hour = `${p(date.getHours())}:${p(date.getMinutes())}:${p(date.getSeconds())}`;
-    return full ? `${p(date.getDate())}/${p(date.getMonth() + 1)}/${date.getFullYear()} ${hour}.${p(date.getMilliseconds(), 3)}` : hour;
-}
-function genMessageId(label) {
-    let d = new Date(); let p = (n, size = 2) => String(n).padStart(size, '0');
-    return `${d.getUTCFullYear()}_${p(d.getUTCMonth() + 1)}_${p(d.getUTCDate())}-${p(d.getUTCHours())}.${p(d.getUTCMinutes())}.${p(d.getUTCSeconds())}.${p(d.getUTCMilliseconds(), 3)}-${label}`;
-}
 let byteLength = (raw) => typeof raw === 'string' ? new TextEncoder().encode(raw).length : raw.byteLength;
 function getType(headers = {}) { // palpite pelos headers do upgrade (chaves em minúsculo)
     let ua = String(headers['user-agent'] ?? ''); if (headers['origin'] || /mozilla/i.test(ua)) { return 'BROWSER'; } return (!ua || ua === 'node') ? 'NODE' : 'OUTRO';
@@ -36,15 +25,15 @@ function getType(headers = {}) { // palpite pelos headers do upgrade (chaves em 
 
 let msgs = {
     'apenasGetOuPost': `APENAS GET OU POST`, 'urlInvalida': `URL INVÁLIDA`, 'jsonInvalido': `JSON INVÁLIDO`, 'erroInterno': `ERRO INTERNO`,
-    'informarPsw': `INFORMAR 'psw'`, 'pswIncorreto': `'psw' INCORRETO`, 'informarRoom': `INFORMAR 'room'`, 'informarMessage': `INFORMAR 'message'`, 'roomInvalida': `'room' INVÁLIDA (MÁXIMO 256 CARACTERES)`,
-    'informarBodyOuAction': `INFORMAR 'body' OU 'action'`, 'informarRoomOuMessageId': `INFORMAR 'room' OU 'messageId' (PARA RESPOSTA)`, 'actionInvalido': `action INVÁLIDO`,
-    'bodyMuitoGrandeHttp': `body MUITO GRANDE`, 'bodyMuitoGrandeWs': `BODY MUITO GRANDE MANDE POR HTTP`,
+    'informarConfSecurityPass': `INFORMAR 'confSecurityPass'`, 'confSecurityPassIncorreto': `'confSecurityPass' INCORRETO`, 'informarRoom': `INFORMAR 'room'`, 'informarMessage': `INFORMAR 'message'`,
+    'roomInvalida': `'room' INVÁLIDA (MÁXIMO 256 CARACTERES)`, 'informarBodyOuAction': `INFORMAR 'body' OU 'action'`, 'informarRoomOuMessageId': `INFORMAR 'room' OU 'messageId' (PARA RESPOSTA)`,
+    'actionInvalido': `action INVÁLIDO`, 'bodyMuitoGrandeHttp': `body MUITO GRANDE`, 'bodyMuitoGrandeWs': `BODY MUITO GRANDE MANDE POR HTTP`,
     'maxAwaitAcimaDoMaximo': (max) => `'maxAwait' ACIMA DO MÁXIMO (${max}s)`, 'naoExisteRoom': (room) => `NÃO EXISTE room '${room}'`, 'naoExisteMessageId': (messageId) => `NÃO EXISTE messageId '${messageId}'`,
     'clienteNaoRespondeu': `CLIENTE NÃO RESPONDEU A TEMPO`, 'mensagemEnviada': `MENSAGEM ENVIADA`, 'mensagemRecebida': `MENSAGEM RECEBIDA`,
     'respostaRecebida': `RESPOSTA RECEBIDA`, 'respostaEnviada': `RESPOSTA ENVIADA`, 'clients': `CLIENTS`,
 };
 
-export function createWs({ psw, members, all, info, send, }) {
+export function handle({ confSecurityPass, members, all, info, send, }) {
     let pending = Object.create(null); // pending[messageId] = { answer, tag, timer, } (em memória, como no servidor Node original)
     let sendObj = (conn, obj) => { try { send(conn, JSON.stringify(obj)); } catch { } };
 
@@ -79,7 +68,8 @@ export function createWs({ psw, members, all, info, send, }) {
             if (method !== 'GET' && method !== 'POST') { return reply(setRet({ tag, 'msg': msgs.apenasGetOuPost, })); }
             let params; try { params = new URL(url, 'http://localhost').searchParams; } catch { return reply(setRet({ tag, 'msg': msgs.urlInvalida, })); }
 
-            let pswGiven = params.get('psw'); if (!pswGiven) { return reply(setRet({ tag, 'msg': msgs.informarPsw, })); } if (pswGiven !== psw()) { return reply(setRet({ tag, 'msg': msgs.pswIncorreto, })); }
+            let confSecurityPassGiven = params.get('confSecurityPass'); if (!confSecurityPassGiven) { return reply(setRet({ tag, 'msg': msgs.informarConfSecurityPass, })); }
+            if (confSecurityPassGiven !== confSecurityPass()) { return reply(setRet({ tag, 'msg': msgs.confSecurityPassIncorreto, })); }
 
             let action = params.get('action');
             if (action) { return Object.hasOwn(actions, action) ? reply(actions[action]({ tag, })) : reply(setRet({ tag, 'msg': msgs.actionInvalido, })); }
@@ -105,8 +95,9 @@ export function createWs({ psw, members, all, info, send, }) {
     function connect({ url, headers, }) {
         let tag = 'SERVER [WS]'; let refuse = (code, msg) => ({ 'ok': false, code, 'frame': JSON.stringify(setRet({ tag, msg, })), });
         let params; try { params = new URL(url, 'http://localhost').searchParams; } catch { return refuse(4400, msgs.urlInvalida); }
-        let room = params.get('room'), advanced = params.get('advanced') === 'true', pswGiven = params.get('psw');
-        if (!pswGiven) { return refuse(4400, msgs.informarPsw); } if (pswGiven !== psw()) { return refuse(4401, msgs.pswIncorreto); } // psw primeiro (não revela nada a quem não tem a senha)
+        let room = params.get('room'), advanced = params.get('advanced') === 'true', confSecurityPassGiven = params.get('confSecurityPass');
+        if (!confSecurityPassGiven) { return refuse(4400, msgs.informarConfSecurityPass); }
+        if (confSecurityPassGiven !== confSecurityPass()) { return refuse(4401, msgs.confSecurityPassIncorreto); } // confSecurityPass primeiro (não revela nada a quem não tem a senha)
         if (!room) { return refuse(4400, msgs.informarRoom); } if (room.length > 256) { return refuse(4400, msgs.roomInvalida); }
         return { 'ok': true, 'info': { room, advanced, 'connection': formatDate(), 'type': getType(headers), }, };
     }

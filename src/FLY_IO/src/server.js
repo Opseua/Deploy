@@ -54,9 +54,9 @@ async function waitAndNotify({ executables = [], ports = [], scripts = [], }) {
 
 // ########################### EXECUTÁVEIS
 import { fileURLToPath } from 'url'; let syncthingZOutros = `${fileWindows}/PORTABLE-Syncthing/z_OUTROS`, zOutros = fileURLToPath(new URL('./z_OUTROS', currentLocal)).replaceAll('\\', '/').replace(/^[a-z]:/, m => m.toUpperCase());
-startBin({
-    'linux': `${zOutros}/PORTABLE-NATS/nats-server`, 'args': ['-c', `${zOutros}/PORTABLE-NATS/nats-server.conf`,], 'label': 'nats', 'win': `${syncthingZOutros}/PORTABLE-NATS/nats-server.exe`,
-});
+// startBin({
+//     'linux': `${zOutros}/PORTABLE-NATS/nats-server`, 'args': ['-c', `${zOutros}/PORTABLE-NATS/nats-server.conf`,], 'label': 'nats', 'win': `${syncthingZOutros}/PORTABLE-NATS/nats-server.exe`,
+// });
 startBin({
     'linux': `${zOutros}/PORTABLE-frp/frps`, 'args': ['-c', `${zOutros}/PORTABLE-frp/frps.toml`,], 'label': 'frps', 'win': `${syncthingZOutros}/PORTABLE-frp/frps.exe`,
 });
@@ -67,12 +67,12 @@ await sleep(1500); startBin({
 // ########################### SCRIPTS
 // startScript({ 'label': 'Server', 'path': './Server/server.js', });
 // startScript({ 'label': 'Connection', 'path': './Connection/server.js', });
-startScript({ 'label': 'Ws', 'path': './Ws/server.js', });
+startScript({ 'label': 'Ws', 'path': './Ws/serverFly.js', });
 
 // ########################### NOTIFY
 waitAndNotify({
     'executables': [
-        'nats-server',
+        // 'nats-server',
         'frps',
     ],
     // 'ports': [

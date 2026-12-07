@@ -56,9 +56,9 @@ jobs:
           workingDirectory: src/CLOUDFLARE/src/Ws
           command: deploy
           secrets: |
-            PSW
+            confSecurityPass
         env:
-          PSW: ${{ secrets.PSW }}
+          confSecurityPass: ${{ secrets.confSecurityPass }}
 
       - name: Notificar sucesso
         if: success()

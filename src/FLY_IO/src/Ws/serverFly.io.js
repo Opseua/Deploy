@@ -1,17 +1,17 @@
-// src\FLY_IO\src\Ws\server.js
+// src\FLY_IO\src\Ws\serverFly.io.js
 
-// HANDLE do Fly.io: só sabe iniciar o servidor aqui (http + 'ws' do Node). Toda a lógica está em '_functions/src/scripts/handleWs.js'.
+// HANDLE do Fly.io: só sabe iniciar o servidor aqui (http + 'ws' do Node). Toda a lógica está em '_functions/src/scripts/Ws/handle.js'.
 // Aqui as salas ficam em memória (um único processo), igual ao servidor Node original.
 
 import http from 'http'; import { WebSocketServer } from 'ws';
-import { createWs, bodyBytesMaxWs } from '../../../_functions/src/scripts/handleWs.js';
+import { handle } from '../../../_functions/src/scripts/Ws/handle.js';
+import { checkConnection, getServerDelay, now, bodyBytesMaxWs, portWsHttp } from '../../../_functions/src/scripts/Ws/utilities.js';
 
-let PORT = 5555, idleAdvanced = 20 * 1000, idleLegacy = 60 * 60 * 1000; // derruba quem ficar mudo: avançado 20s (ele manda 'ping') | legacy 1h
 let rooms = new Map(); // sala → Set de WebSockets
 let logError = ({ where, catchErr, }) => console.log(`⚠️ [${where}] | ${String(catchErr?.stack ?? catchErr)}`);
 
-let core = createWs({
-    'psw': () => process.env.PSW,
+let core = handle({
+    'confSecurityPass': () => process.env.confSecurityPass,
     'members': (room) => [...(rooms.get(room) ?? []),],
     'all': () => [...rooms.values(),].flatMap((set) => [...set,]),
     'info': (conn) => conn['info'],
@@ -41,16 +41,14 @@ let server = http.createServer(async (req, res) => {
 let wss = new WebSocketServer({ 'noServer': true, 'maxPayload': bodyBytesMaxWs * 2, }); wss.on('error', (catchErr) => logError({ 'where': 'WSS erro', catchErr, }));
 wss.on('connection', (ws, req) => {
     ws.on('error', (catchErr) => logError({ 'where': 'WS erro', catchErr, }));
-    let r = core.connect({ 'url': req.url, 'headers': req.headers, }); if (!r.ok) { ws.send(r.frame); return ws.close(r.code); } // recusa: manda o motivo e fecha com 4400/4401
+    let r = core.connect({ 'url': req.url, 'headers': req.headers, }); if (!r.ok) { ws.send(r.frame); return ws.close(r.code, 'RECUSADO'); } // recusa: manda o motivo e fecha com 4400/4401
 
-    ws['info'] = r.info; ws['last'] = Date.now(); let { room, advanced, } = r.info; (rooms.get(room) ?? rooms.set(room, new Set()).get(room)).add(ws); console.log(`🟢 ${room} (${advanced ? 'advanced' : 'legacy'})`);
-    ws.on('message', (raw) => { ws['last'] = Date.now(); try { core.message({ 'conn': ws, raw, }); } catch (catchErr) { logError({ 'where': 'WS message erro', catchErr, }); } });
-    ws.on('close', () => { let set = rooms.get(room); if (set) { set.delete(ws); if (!set.size) { rooms.delete(room); } } console.log(`🔴 ${room} (${advanced ? 'advanced' : 'legacy'})`); });
+    ws['info'] = r.info; let { room, advanced, } = r.info; let last = now(); (rooms.get(room) ?? rooms.set(room, new Set()).get(room)).add(ws); console.log(`🟢 ${room} (${advanced ? 'advanced' : 'legacy'})`);
+    let stop = checkConnection({ 'getLast': () => last, 'delay': getServerDelay({ advanced, }), 'drop': () => ws.terminate(), }); // servidor mudo: derruba direto (o 'close' abaixo faz a limpeza)
+    ws.on('message', (raw) => { last = now(); try { core.message({ 'conn': ws, raw, }); } catch (catchErr) { logError({ 'where': 'WS message erro', catchErr, }); } });
+    ws.on('close', () => { stop(); let set = rooms.get(room); if (set) { set.delete(ws); if (!set.size) { rooms.delete(room); } } console.log(`🔴 ${room} (${advanced ? 'advanced' : 'legacy'})`); });
 });
 server.on('upgrade', (req, socket, head) => { try { wss.handleUpgrade(req, socket, head, (ws) => wss.emit('connection', ws, req)); } catch (catchErr) { logError({ 'where': 'upgrade erro', catchErr, }); socket.destroy(); } });
 
-// DERRUBAR QUEM FICOU MUDO
-setInterval(() => { for (let set of rooms.values()) { for (let ws of set) { if (Date.now() - ws['last'] >= (ws['info'].advanced ? idleAdvanced : idleLegacy)) { ws.terminate(); } } } }, 5000);
-
 server.on('error', (catchErr) => { logError({ 'where': 'HTTP server erro', catchErr, }); process.exit(1); });
-server.listen(PORT, '0.0.0.0', () => console.log(`🌐 [Ws] RODANDO NA PORTA: ${PORT} (WS/HTTP)`));
+server.listen(portWsHttp, '0.0.0.0', () => console.log(`🌐 [Ws] RODANDO NA PORTA: ${portWsHttp} (WS/HTTP)`));
