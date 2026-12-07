@@ -1,10 +1,12 @@
 // src\CLOUDFLARE\src\Ws\server.js
 
-// HANDLE da Cloudflare: só sabe iniciar o servidor aqui. Toda a lógica está em '_functions/src/scripts/wsHandle.js'.
+/* global WebSocketRequestResponsePair, WebSocketPair, Response */
+
+// HANDLE da Cloudflare: só sabe iniciar o servidor aqui. Toda a lógica está em '_functions/src/scripts/handleWs.js'.
 // O Durable Object ('Hub') é o "processo único" que guarda as salas (sem ele cada requisição cairia numa instância diferente do Worker).
 
 import { DurableObject } from 'cloudflare:workers';
-import { createWs } from '../../../_functions/src/scripts/wsHandle.js';
+import { createWs } from '../../../_functions/src/scripts/handleWs.js';
 
 export class Hub extends DurableObject {
     constructor(ctx, env) {

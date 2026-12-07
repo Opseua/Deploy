@@ -1,4 +1,4 @@
-// src\_functions\src\scripts\wsHandle.js
+// src\_functions\src\scripts\handleWs.js
 
 /*
  * LÓGICA do servidor WS (salas, maxAwait, resposta por messageId, HTTP GET/POST, GET_CLIENTS). NADA daqui sabe de provedor.
@@ -69,7 +69,7 @@ export function createWs({ psw, members, all, info, send, }) {
     let actions = {
         'GET_CLIENTS': ({ tag, }) => {
             let res = Object.create(null); for (let conn of all()) { let { room, connection, type, } = info(conn) ?? {}; (res[room] ??= { 'connections': [], }).connections.push({ connection, type, }); }
-            return setRet({ 'ret': true, tag, 'msg': msgs.clients, 'res': { 'hourOK': formatDate({ 'full': true, }), ...res, }, });
+            return setRet({ 'ret': true, tag, 'msg': msgs.clients, 'res': { 'hour': formatDate({ 'full': true, }), ...res, }, });
         },
     };
 
@@ -91,7 +91,11 @@ export function createWs({ psw, members, all, info, send, }) {
             let { room, messageId, maxAwait, roomOrigin, message, } = body;
             return await new Promise((resolve) => { // só responde quando o 'answer' for chamado (com maxAwait fica esperando o cliente responder)
                 let answer = (objRet) => resolve(reply(objRet));
-                if (room) { sendMessage({ tag, 'messageId': messageId || genMessageId('LEGACY_HTTP'), 'roomOrigin': (typeof roomOrigin === 'string' && roomOrigin) || 'LEGACY_HTTP', 'roomDestination': room, maxAwait, message, answer, }); }
+                if (room) {
+                    sendMessage({
+                        tag, 'messageId': messageId || genMessageId('LEGACY_HTTP'), 'roomOrigin': (typeof roomOrigin === 'string' && roomOrigin) || 'LEGACY_HTTP', 'roomDestination': room, maxAwait, message, answer,
+                    });
+                }
                 else { replyMessage({ tag, messageId, message, answer, }); }
             });
         } catch (catchErr) { console.log(`⚠️ [HTTP erro] | ${String(catchErr?.stack ?? catchErr)}`); return reply(setRet({ tag, 'msg': msgs.erroInterno, })); }

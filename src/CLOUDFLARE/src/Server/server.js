@@ -12,7 +12,7 @@ export default {
             globalThis['envTemp'] = env;
 
             // LÓGICA DO SERVIDOR
-            await import('../../../../src/_functions/src/scripts/httpHandle.js');
+            await import('../../../../src/_functions/src/scripts/handleServer.js');
 
             // [compartilhado]
             await import('../../../_functions/src/resources/@export.js');
@@ -20,7 +20,7 @@ export default {
 
         try {
 
-            let result = await httpHandle({
+            let result = await handleServer({
                 'method': request.method,
                 'url': request.url,
                 'headers': Object.fromEntries(request.headers),

@@ -5,7 +5,7 @@
 import http from 'http';
 
 // LÓGICA DO SERVIDOR
-await import('../../../../src/_functions/src/scripts/httpHandle.js');
+await import('../../../../src/_functions/src/scripts/handleServer.js');
 
 // [compartilhado]
 await import('../../../_functions/src/resources/@export.js');
@@ -17,7 +17,7 @@ let server = http.createServer(async (req, res) => {
 
     try {
 
-        let result = await httpHandle({
+        let result = await handleServer({
             'method': req.method,
             'url': req.url,
             'headers': req.headers,

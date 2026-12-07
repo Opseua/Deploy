@@ -57,31 +57,33 @@ import { fileURLToPath } from 'url'; let syncthingZOutros = `${fileWindows}/PORT
 startBin({
     'linux': `${zOutros}/PORTABLE-NATS/nats-server`, 'args': ['-c', `${zOutros}/PORTABLE-NATS/nats-server.conf`,], 'label': 'nats', 'win': `${syncthingZOutros}/PORTABLE-NATS/nats-server.exe`,
 });
-// startBin({
-//     'linux': `${zOutros}/PORTABLE-frp/frps`, 'args': ['-c', `${zOutros}/PORTABLE-frp/frps.toml`,], 'label': 'frps', 'win': `${syncthingZOutros}/PORTABLE-frp/frps.exe`,
-// });
-// await sleep(1500); startBin({
-//     'linux': `${zOutros}/PORTABLE-frp/frpc`, 'args': ['-c', `${zOutros}/PORTABLE-frp/frpc.toml`,], 'label': 'frpc', 'win': `${syncthingZOutros}/PORTABLE-frp/frpc.exe`,
-// });
+startBin({
+    'linux': `${zOutros}/PORTABLE-frp/frps`, 'args': ['-c', `${zOutros}/PORTABLE-frp/frps.toml`,], 'label': 'frps', 'win': `${syncthingZOutros}/PORTABLE-frp/frps.exe`,
+});
+await sleep(1500); startBin({
+    'linux': `${zOutros}/PORTABLE-frp/frpc`, 'args': ['-c', `${zOutros}/PORTABLE-frp/frpc.toml`,], 'label': 'frpc', 'win': `${syncthingZOutros}/PORTABLE-frp/frpc.exe`,
+});
 
 // ########################### SCRIPTS
-//startScript({ 'label': 'Server', 'path': './Server/server.js', });
-startScript({ 'label': 'Connection', 'path': './Connection/server.js', });
+startScript({ 'label': 'Server', 'path': './Server/server.js', });
+// startScript({ 'label': 'Connection', 'path': './Connection/server.js', });
+startScript({ 'label': 'Ws', 'path': './Ws/server.js', });
 
 // ########################### NOTIFY
-// waitAndNotify({
-//     'executables': [
-//         'nats-server',
-//         'frps',
-//     ],
-//     // 'ports': [
-//     //     999
-//     // ],
-//     'scripts': [
-//         'Server',
-//         'Connection',
-//     ],
-// });
+waitAndNotify({
+    'executables': [
+        'nats-server',
+        'frps',
+    ],
+    // 'ports': [
+    //     999
+    // ],
+    'scripts': [
+        'Server',
+        // 'Connection',
+        'Ws',
+    ],
+});
 
 
 

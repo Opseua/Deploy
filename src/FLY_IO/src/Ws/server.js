@@ -1,10 +1,10 @@
 // src\FLY_IO\src\Ws\server.js
 
-// HANDLE do Fly.io: só sabe iniciar o servidor aqui (http + 'ws' do Node). Toda a lógica está em '_functions/src/scripts/wsHandle.js'.
+// HANDLE do Fly.io: só sabe iniciar o servidor aqui (http + 'ws' do Node). Toda a lógica está em '_functions/src/scripts/handleWs.js'.
 // Aqui as salas ficam em memória (um único processo), igual ao servidor Node original.
 
 import http from 'http'; import { WebSocketServer } from 'ws';
-import { createWs, bodyBytesMaxWs } from '../../../_functions/src/scripts/wsHandle.js';
+import { createWs, bodyBytesMaxWs } from '../../../_functions/src/scripts/handleWs.js';
 
 let PORT = 8887, idleAdvanced = 20 * 1000, idleLegacy = 60 * 60 * 1000; // derruba quem ficar mudo: avançado 20s (ele manda 'ping') | legacy 1h
 let rooms = new Map(); // sala → Set de WebSockets
@@ -31,7 +31,10 @@ let server = http.createServer(async (req, res) => {
             }),
         });
         res.writeHead(result.status, result.headers); res.end(result.body);
-    } catch (catchErr) { logError({ 'where': 'HTTP erro', catchErr, }); if (!res.headersSent) { res.writeHead(400, { 'Content-Type': 'application/json', }); } res.end(JSON.stringify({ 'ret': false, 'msg': 'SERVER [HTTP]: ERRO | ERRO INTERNO', })); }
+    } catch (catchErr) {
+        logError({ 'where': 'HTTP erro', catchErr, }); if (!res.headersSent) { res.writeHead(400, { 'Content-Type': 'application/json', }); }
+        res.end(JSON.stringify({ 'ret': false, 'msg': 'SERVER [HTTP]: ERRO | ERRO INTERNO', }));
+    }
 });
 
 // WEBSOCKET

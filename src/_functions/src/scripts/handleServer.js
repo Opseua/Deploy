@@ -1,6 +1,6 @@
-// src\_functions\src\scripts\httpHandle.js
+// src\_functions\src\scripts\handleServer.js
 
-async function httpHandle({ method, url, /* headers, */ getBody, waitUntil, } = {}) {
+async function handleServer({ method, url, /* headers, */ getBody, waitUntil, } = {}) {
     let ret = { 'ret': false, }, nameFun = `SERVER`; function setRet(p1, p2) { ret = setRetRun({ p1, p2, nameFun, 'retRes': true, }); return ret; }
     function retRes(ret) { return { 'status': ret.ret ? 200 : 400, 'headers': { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', }, 'body': JSON.stringify(ret), }; }
 
@@ -66,6 +66,6 @@ async function httpHandle({ method, url, /* headers, */ getBody, waitUntil, } = 
     return finish(arr);
 }
 
-globalThis['httpHandle'] = httpHandle;
+globalThis['handleServer'] = handleServer;
 
 
