@@ -46,6 +46,19 @@ jobs:
           NTFY_CHANNEL: ${{ secrets.NTFY_CHANNEL }}
           
 
+      # SUB-PROJETO 'Ws' (Durable Object + WebSocket)
+      - uses: cloudflare/wrangler-action@v3
+        with:
+          wranglerVersion: '4'
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: src/CLOUDFLARE/src/Ws
+          command: deploy
+          secrets: |
+            PSW
+        env:
+          PSW: ${{ secrets.PSW }}
+
       - name: Notificar sucesso
         if: success()
         run: |

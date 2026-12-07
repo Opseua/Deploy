@@ -2,7 +2,7 @@
 
 // client.js
 let isChrome = typeof chrome !== 'undefined'; let te = new TextEncoder(); function encode(str) { return te.encode(str); }
-if (!globalThis._libNats) { let { wsconnect, } = !isChrome ? await import('@nats-io/nats-core') : await import('./libs/nats-core.js'); globalThis['_libNats'] = { wsconnect, }; await import('./clientConnect.js'); }
+if (!globalThis._libNats) { let { wsconnect, } = !isChrome ? await import('@nats-io/nats-core') : await import('./libs/nats-core.js'); globalThis['_libNats'] = { wsconnect, }; await import('../_lastest/clientConnect.js'); }
 
 function retReturn({ ret, msg, res, tag = 'XXX', label, }) { ret = !!ret; return { ret, 'msg': `${tag}${label ? ` [${label}]` : ''}: ${ret ? 'OK' : 'ERRO'}${msg ? ` | ${msg}` : ''}`, ...(res && { res, }), }; }
 async function messageSend({ obj, ...rest }) { if (obj?.msgInf) { return client._reply({ obj, ...rest, }); } return client._sendNew({ ...rest, }); }

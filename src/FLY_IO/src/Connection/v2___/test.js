@@ -37,12 +37,12 @@ if (process.argv[2] === '1') {
 
 
 
-let clientOk;
+let clientOkOk;
 
 async function clientRun() {
 
     // FAZER A CONEXÃO DO CLIENTE NA(s) SALA(s)
-    clientOk = clientCreate({
+    clientOkOk = clientCreate({
         'servers': [
             { 'label': 'LOC', 'room': 'CLIENT_A', },
             { 'label': 'WEB', 'room': 'CLIENT_A', 'host': '149.248.196.87', },
@@ -50,7 +50,7 @@ async function clientRun() {
             { 'label': 'P2P', 'room': 'CLIENT_A', 'port': '4888', },
         ],
     });
-    await clientOk.connection(); clientOk.messageReceived = messageReceived;
+    await clientOkOk.connection(); clientOkOk.messageReceived = messageReceived;
 
     async function messageReceived({ obj, }) {
         let { label, identification, maxAwait, message, } = obj.data;

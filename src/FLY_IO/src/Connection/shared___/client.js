@@ -78,7 +78,7 @@ async function client() {
         'identification': isChrome ? 'CHROME' : `NODE_${process.env.PROMPT ? 'CMD' : 'PWS'}`,
         'servers': [
             { 'label': 'LOC', },
-            { 'label': 'WEB', 'host': '149.248.223.192', },
+            // { 'label': 'WEB', 'host': '149.248.223.192', },
             // { 'label': 'WEB_2', 'host': 'opseua.ddns.net', },
             // { 'label': 'P2P', 'port': '4888', },
         ],

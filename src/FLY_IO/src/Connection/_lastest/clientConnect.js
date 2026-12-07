@@ -1,4 +1,5 @@
-// clientConnect.js
+// src\FLY_IO\src\Connection\_lastest\clientConnect.js
+
 async function clientConnect({ wsconnect, servers, label, identification, onDisconnect = () => { }, onReconnect = () => { }, onConnect, } = {}) {
     let firstResolve; let lastLog = null; let ready = new Promise(r => firstResolve = r); let tag = `[${label}] (${identification})`;
 
@@ -7,27 +8,27 @@ async function clientConnect({ wsconnect, servers, label, identification, onDisc
     }
 
     (async () => {
-        if (firstResolve) { firstResolve(); firstResolve = null; }
-
         let nc;
-        try {
-            nc = await wsconnect({
-                servers, 'name': identification,
-                'reconnect': true,
-                'maxReconnectAttempts': -1,
-                'reconnectTimeWait': (5 * 1000), // TENTAR SE RECONECAR A CADA x SEGUNDOS APÓS QUEDA
-                'waitOnFirstConnect': false,
-                'noAsyncTraces': true,
-                'pingInterval': (10 * 1000), // ENVIAR PINGA A CADA x SEGUNDOS
-                'maxPingOut': 2, // SE x PINGs FICAREM SEM RESPOSTA → DESCONECTA
-            });
-        } catch (err) {
-            console.log(`⚠️ ${tag} catch`, err.message);
-            return;
+        while (!nc) {
+            try {
+                nc = await wsconnect({
+                    servers, 'name': identification,
+                    'reconnect': true,
+                    'maxReconnectAttempts': -1,
+                    'reconnectTimeWait': (5 * 1000), // TENTAR SE RECONECAR A CADA x SEGUNDOS APÓS QUEDA
+                    'waitOnFirstConnect': false,
+                    'noAsyncTraces': true,
+                    'pingInterval': (10 * 1000), // ENVIAR PINGA A CADA x SEGUNDOS
+                    'maxPingOut': 2, // SE x PINGs FICAREM SEM RESPOSTA → DESCONECTA
+                });
+            } catch (err) {
+                console.log(`⚠️ ${tag} catch`, err.message);
+                await new Promise(r => setTimeout(r, 5000));
+            }
         }
 
         console.log(`🟢 ${tag}`);
-        onConnect(nc);
+        onConnect(nc); if (firstResolve) { firstResolve(); firstResolve = null; }
 
         (async () => {
             let connected = true;

@@ -1,7 +1,9 @@
-import http from 'http'; import { WebSocketServer } from 'ws'; let { wsconnect, } = await import('@nats-io/nats-core');
+// src\FLY_IO\src\Connection\server.js
 
-await import('./shared/clientConnect.js'); let debug, portBridge = 8887, ip = '127.0.0.1', port = '8888', enc = new TextEncoder(), dec = new TextDecoder(), nc, tag = `SERVER [node]`, psw = 'SENHA_AQUI';
-await globalThis.clientConnect({ wsconnect, 'servers': `ws://${ip}:${port}`, 'label': 'SER', 'onConnect': (c) => { nc = c; }, 'identification': 'BRIDGE', }); debug = 2;
+import http from 'http'; import { WebSocketServer } from 'ws';
+
+await import('./_lastest/clientCreate.js'); let debug, portBridge = 8887, port = '8888', enc = new TextEncoder(), dec = new TextDecoder(), tag = `SERVER [node]`, psw = 'SENHA_AQUI'; debug = 2;
+let client_ = clientCreate({ 'identification': 'BRIDGE', 'servers': [{ 'label': 'LOC', 'host': '127.0.0.1', port, },], }); globalThis.client = client_; await client_.ready; let getNc = () => client.connections.LOC?.nc;
 
 // ── CLIENTES LEGACY (WebSocket) ───────────────────────────────────────────────
 let legacyClients = new Map(); function socketSend(socket, msg) { if (socket.readyState === socket.OPEN) { socket.send(JSON.stringify(msg)); } }
@@ -20,8 +22,7 @@ let pendingMessages = new Map(); function genId() {
 setInterval(() => { let now = Date.now(); let ttl = 5 * 60 * 1000; for (let [id, { ts, },] of pendingMessages) { if (now - ts > ttl) { pendingMessages.delete(id); } } }, 60 * 1000);
 
 function registerLegacy({ identification, socket, }) {
-    if (!nc || nc.isClosed()) { resWs(socket, `SEM CONEXÃO NATS`, true); return; } if (legacyClients.has(identification)) { try { legacyClients.get(identification).sub.unsubscribe(); } catch { } }
-    let sub = nc.subscribe(`msg.${identification}`); let pending = new Map(); legacyClients.set(identification, { socket, sub, });
+    let nc = getNc(); if (!nc || nc.isClosed()) { resWs(socket, `SEM CONEXÃO NATS`, true); return; } let sub = nc.subscribe(`msg.${identification}`); let pending = new Map(); legacyClients.set(socket, { sub, });
     socket.on('message', (raw) => {
         try {
             let body = JSON.parse(raw.toString()); let { idMessage, res, } = body;
@@ -38,27 +39,17 @@ function registerLegacy({ identification, socket, }) {
             let data; try { data = JSON.parse(dec.decode(msg.data)); } catch { continue; } let needsReply = data.maxAwait > 0; if (!needsReply && msg.reply) { msg.respond(enc.encode('ok')); } let idMessage = null;
             if (needsReply && msg.reply) { idMessage = genId(); pendingMessages.set(idMessage, { 'replySubject': msg.reply, 'ts': Date.now(), pending, 'senderIdentification': data.identification, }); }
             socketSend(socket, { 'ret': true, 'msg': `${tag}: OK`, 'res': reorderRes({ data, idMessage, }), }); if (!needsReply || !msg.reply) { continue; }
-            await new Promise((resolve) => {
-                let timer = setTimeout(() => { pendingMessages.delete(idMessage); pending.delete(msg.reply); resolve(); }, (data.maxAwait * 1000) + 500);
-                pending.set(msg.reply, (res) => { clearTimeout(timer); pendingMessages.delete(idMessage); msg.respond(enc.encode(JSON.stringify(res))); resolve(); });
-            });
+            let timer = setTimeout(() => { pendingMessages.delete(idMessage); pending.delete(msg.reply); }, (data.maxAwait * 1000) + 500);
+            pending.set(msg.reply, (res) => { clearTimeout(timer); pendingMessages.delete(idMessage); msg.respond(enc.encode(JSON.stringify(res))); });
         }
     })();
 }
 
 // ── DISPATCH ──────────────────────────────────────────────────────────────────
-function resDispatch(msg) { return { 'ret': false, 'msg': `${tag}: ERRO | ${msg}`, }; }
-function unregisterLegacy(identification) { if (!legacyClients.has(identification)) { return; } try { legacyClients.get(identification).sub.unsubscribe(); } catch { } legacyClients.delete(identification); }
+function unregisterLegacy(socket) { let client_ = legacyClients.get(socket); if (!client_) { return; } try { client_.sub.unsubscribe(); } catch { } legacyClients.delete(socket); }
 async function dispatch({ params, }) {
-    if (!nc || nc.isClosed()) { return resDispatch(`SEM CONEXÃO NATS`); } let { destination, maxAwait = 0, } = params; let timeout = maxAwait > 0 ? maxAwait * 1000 : 300;
-    try {
-        let resp = await nc.request(`msg.${destination}`, enc.encode(JSON.stringify({ ...params, 'identification': params.identification, })), { timeout, }); if (maxAwait <= 0) { return { 'ret': true, 'msg': `${tag}: OK`, }; }
-        let body = JSON.parse(dec.decode(resp.data)); let res = reorderRes({ 'data': { 'identification': params.identification, ...body, }, 'isReply': true, });
-        return { 'ret': true, 'msg': `${tag}: OK`, res, 'mode': params.mode, 'fileName': params.fileName, };
-    } catch (catchErr) {
-        if (catchErr.code === 'NATS_NOT_FOUND' || catchErr.message?.includes('503')) { return resDispatch(`NÃO EXISTE '${destination}'`); } if (maxAwait > 0) { return resDispatch(`NÃO RESPONDEU '${destination}'`); }
-        return { 'ret': true, 'msg': `${tag}: OK`, };
-    }
+    let { destination, maxAwait = 0, message, } = params; let result = await messageSend({ destination, maxAwait, message, });
+    return { ...result, 'mode': params.mode, 'fileName': params.fileName, };
 }
 
 // ── RESPOSTA HTTP com mode ────────────────────────────────────────────────────
@@ -78,13 +69,13 @@ function sendResult({ result, res, }) {
     res.writeHead(200, { 'Content-Type': 'application/json', }); res.end(JSON.stringify({ ret, msg, 'res': data, }));
 }
 
-// ── SERVER: HTTP (GET + POST) ─────────────────────────────────────────────────
+// ── SERVER: HTTP (GET + POST)
 function parseBody(req) {
     return new Promise((resolve, reject) => { let body = ''; req.on('data', chunk => body += chunk); req.on('end', () => { try { resolve(JSON.parse(body || '{}')); } catch { resolve({}); } }); req.on('error', reject); });
 }
 function resHttp(res, msg) { res.writeHead(200, { 'Content-Type': 'application/json', }); res.end(JSON.stringify({ 'ret': false, 'msg': `${tag}: ERRO | ${msg}`, })); }
 let app = http.createServer(async (req, res) => {
-    let url = new URL(req.url, `http://localhost`); let query = Object.fromEntries(url.searchParams);
+    let query = Object.fromEntries(new URLSearchParams(req.url.split('?')[1] || ''));
     try {
         if (psw !== query.psw) { return resHttp(res, `INFORMAR 'psw'`); }
         let id = query.identification || '?'; if (debug > 0) { console.log(`{ON}  (${id})`); } let params;
@@ -99,12 +90,12 @@ let app = http.createServer(async (req, res) => {
     } catch (catchErr) { resHttp(res, catchErr.message); }
 });
 
-// ── SERVER: WS ─────────────────────────────────────────────────────────────────
+// ── SERVER: WS
 function resWs(res, msg, close) { res.send(JSON.stringify({ 'ret': false, 'msg': `${tag}: ERRO | ${msg}`, })); if (close) { res.close(4000); } } let wss = new WebSocketServer({ 'noServer': true, });
 wss.on('connection', (socket, req) => {
-    let url = new URL(req.url, `http://${ip}`); let identification = url.searchParams.get('identification'); if (!identification) { return resWs(socket, `INFORMAR 'identification'`, true); }
-    if (psw !== url.searchParams.get('psw')) { return resWs(socket, `INFORMAR 'psw'`, true); } if (debug > 0) { console.log(`{ON}  (${identification})`); } registerLegacy({ identification, socket, });
-    socket.on('close', () => { unregisterLegacy(identification); if (debug > 0) { console.log(`{OFF} (${identification})`); } });
+    let params = new URLSearchParams(req.url.split('?')[1] || ''); let identification = params.get('identification'); if (!identification) { return resWs(socket, `INFORMAR 'identification'`, true); }
+    if (psw !== params.get('psw')) { return resWs(socket, `INFORMAR 'psw'`, true); } if (debug > 0) { console.log(`{ON}  (${identification})`); } registerLegacy({ identification, socket, });
+    socket.on('close', () => { unregisterLegacy(socket); if (debug > 0) { console.log(`{OFF} (${identification})`); } });
     socket.on('message', async (raw) => {
         try {
             let body = JSON.parse(raw.toString()); if (body.idMessage) { return; } let params = { ...body, identification, 'maxAwait': Number(body.maxAwait || 0), };
@@ -115,7 +106,7 @@ wss.on('connection', (socket, req) => {
 });
 
 await new Promise((resolve) => app.listen(portBridge, '0.0.0.0', resolve)); app.on('upgrade', (req, socket, head) => wss.handleUpgrade(req, socket, head, (ws) => wss.emit('connection', ws, req)));
-console.log(`🌐 [SER] http://${ip}:${portBridge} | ws://${ip}:${portBridge}`);
+console.log(`🌐 [SER] http:// → ${portBridge} | ws:// → ${portBridge}`);
 
 import('./serverStun.js');
 
