@@ -6,7 +6,7 @@
 import http from 'http'; import { WebSocketServer } from 'ws';
 import { createWs, bodyBytesMaxWs } from '../../../_functions/src/scripts/handleWs.js';
 
-let PORT = 8887, idleAdvanced = 20 * 1000, idleLegacy = 60 * 60 * 1000; // derruba quem ficar mudo: avançado 20s (ele manda 'ping') | legacy 1h
+let PORT = 5555, idleAdvanced = 20 * 1000, idleLegacy = 60 * 60 * 1000; // derruba quem ficar mudo: avançado 20s (ele manda 'ping') | legacy 1h
 let rooms = new Map(); // sala → Set de WebSockets
 let logError = ({ where, catchErr, }) => console.log(`⚠️ [${where}] | ${String(catchErr?.stack ?? catchErr)}`);
 

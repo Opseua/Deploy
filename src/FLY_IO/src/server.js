@@ -65,7 +65,7 @@ await sleep(1500); startBin({
 });
 
 // ########################### SCRIPTS
-startScript({ 'label': 'Server', 'path': './Server/server.js', });
+// startScript({ 'label': 'Server', 'path': './Server/server.js', });
 // startScript({ 'label': 'Connection', 'path': './Connection/server.js', });
 startScript({ 'label': 'Ws', 'path': './Ws/server.js', });
 
@@ -79,7 +79,7 @@ waitAndNotify({
     //     999
     // ],
     'scripts': [
-        'Server',
+        // 'Server',
         // 'Connection',
         'Ws',
     ],
