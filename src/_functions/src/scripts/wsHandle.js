@@ -69,7 +69,7 @@ export function createWs({ psw, members, all, info, send, }) {
     let actions = {
         'GET_CLIENTS': ({ tag, }) => {
             let res = Object.create(null); for (let conn of all()) { let { room, connection, type, } = info(conn) ?? {}; (res[room] ??= { 'connections': [], }).connections.push({ connection, type, }); }
-            return setRet({ 'ret': true, tag, 'msg': msgs.clients, 'res': { 'hour': formatDate({ 'full': true, }), ...res, }, });
+            return setRet({ 'ret': true, tag, 'msg': msgs.clients, 'res': { 'hourOK': formatDate({ 'full': true, }), ...res, }, });
         },
     };
 
@@ -111,7 +111,7 @@ export function createWs({ psw, members, all, info, send, }) {
     function message({ conn, raw, }) {
         let tag = 'SERVER [WS]';
         try {
-            let { room: roomCurrent, advanced, } = info(conn) ?? {};
+            let { 'room': roomCurrent, advanced, } = info(conn) ?? {};
             if (byteLength(raw) >= bodyBytesMaxWs) { return sendObj(conn, setRet({ tag, 'msg': msgs.bodyMuitoGrandeWs, })); }
             let text = typeof raw === 'string' ? raw : new TextDecoder().decode(raw); if (text === 'ping') { return send(conn, 'pong'); }
             let body; try { body = JSON.parse(text) || {}; } catch { return sendObj(conn, setRet({ tag, 'msg': msgs.jsonInvalido, })); }
