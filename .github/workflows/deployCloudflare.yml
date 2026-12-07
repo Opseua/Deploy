@@ -29,7 +29,8 @@ jobs:
       - name: Baixar Functions
         run: git clone --depth 1 https://github.com/Opseua/Functions.git src/Functions
 
-      # wrangler faz o bundle (esbuild) e resolve o import de 'src/Functions/***'
+
+      # ********************************************************************************** SUB-PROJETO → Server
       - uses: cloudflare/wrangler-action@v3
         with:
           wranglerVersion: '4'
@@ -46,7 +47,7 @@ jobs:
           NTFY_CHANNEL: ${{ secrets.NTFY_CHANNEL }}
           
 
-      # SUB-PROJETO 'Ws' (Durable Object + WebSocket)
+      # ********************************************************************************** SUB-PROJETO → Ws
       - uses: cloudflare/wrangler-action@v3
         with:
           wranglerVersion: '4'
