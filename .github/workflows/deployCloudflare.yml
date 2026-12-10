@@ -1,4 +1,4 @@
-# .github\workflows\deployCloudflare.yml
+# .github\workflows\deployCLOUDFLARE.yml
 
 name: Deploy Cloudflare
 
@@ -6,11 +6,12 @@ on:
   push:
     branches: [main]
     paths:
-      - 'src/CLOUDFLARE/**'
       - 'src/_functions/**'
-      - '.github/workflows/deployCloudflare.yml'
+      - 'src/CLOUDFLARE/**'
+      - '.github/workflows/deployCLOUDFLARE.yml'
   workflow_dispatch:
 
+# EVITA DOIS DEPLOYS SIMULTÂNEOS NO MESMO APP
 concurrency:
   group: deploy-cloudflare
   cancel-in-progress: false
@@ -25,9 +26,12 @@ jobs:
 
       - uses: actions/checkout@v4
 
-      # INJETA O PROJETO 'Functions' EM 'src/Functions'
+      # INJETA 'Opseua/Functions/src/Functions' EM 'src/Functions'
       - name: Baixar Functions
-        run: git clone --depth 1 https://github.com/Opseua/Functions.git src/Functions
+        run: |
+          git clone --depth 1 https://github.com/Opseua/Functions.git /tmp/Functions
+          rm -rf src/Functions
+          cp -r /tmp/Functions/src/Functions src/Functions
 
       # ********************************************************************************** SUB-PROJETO → Server
       - uses: cloudflare/wrangler-action@v3

@@ -18,7 +18,7 @@ rem LOCAL DO TERMINAL (MUDAR)
 cd /d !varPathLocal!
 
 set "NOME=Functions"
-set "ORIGEM=!fileProjetos!\!NOME!"
+set "ORIGEM=!fileProjetos!\!NOME!\src\!NOME!"
 set "DESTINO=!varPathLocal!\!NOME!"
 
 if exist "!DESTINO!" rmdir "!DESTINO!" 2>nul

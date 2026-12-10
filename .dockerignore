@@ -19,7 +19,8 @@ PASTA_*/
 
 # IGNORAR [SIM]
 **/node_modules
-src/CLOUDFLARE/
 
 # IGNORAR [NAO] (MANTER NO FINAL)
 !src/**/package.json
+
+
