@@ -8,3 +8,8 @@ workers_dev = true
 
 [observability]
 enabled = true
+
+# OBJETO PERSISTENTE
+[[kv_namespaces]]
+binding = "OBJ_KV"
+id = "57e903ea660b439f93956a4a21a115bc"

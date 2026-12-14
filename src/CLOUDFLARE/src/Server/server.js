@@ -4,9 +4,9 @@
 let isInitialized; let tag = 'serverCloudflare';
 async function serverCloudflare({ request, env, ctx, } = {}) {
     try {
-        if (!isInitialized) {
-            globalThis['envTemp'] = env;
+        globalThis['envTemp'] = env;
 
+        if (!isInitialized) {
             // IMPORTAR TUDO (LOCAL)
             await import('../../../_functions/src/resources/@modules.js');
 
