@@ -30,6 +30,9 @@ import { WebSocketServer } from 'ws';
 // IMPORTAR MÓDULOS
 import { setRet, genMessageId, checkConnection, checkConnectionDelay, formatDate, now, bodyBytesMaxWs, bodyBytesMaxHttp, portWsHttp, outRet, logConsole } from '../../../Functions/scripts/Server/utilities.js';
 
+// IMPORTAR SERVER STUN (E INICIAR)
+import('./serverStun.js');
+
 // rooms[sala][clientId] = { ws, lastMessage, connection, advanced, type, } | pending[messageId] = { answer, tag, timer, }
 // (rooms e pending SEM protótipo: sala/messageId vindos da rede, como '__proto__', não colidem com nada)
 let rooms = Object.create(null), pending = Object.create(null); let genId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`; // genId = id de CLIENTE (o de mensagem é o genMessageId)
