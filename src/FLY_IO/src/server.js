@@ -63,6 +63,7 @@ await sleep(1500); startBin({
 
 // ########################### SCRIPTS
 startScript({ 'label': 'Server', 'path': './Server/server.js', });
+startScript({ 'label': 'Stun', 'path': './Stun/server.js', });
 
 // ########################### NOTIFY
 waitAndNotify({
@@ -74,6 +75,7 @@ waitAndNotify({
     ],
     'scripts': [
         'Server',
+        'Stun',
     ],
 });
 
