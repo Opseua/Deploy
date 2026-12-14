@@ -47,27 +47,27 @@ handlers = ["tls"]
 
 ###################################################### <FAIXA 900> [frp]
 
-[[services]] # CONEXÃO TCP (sem tls mesmo) {OK} ✅✅✅✅✅✅✅✅✅
+[[services]] # CONEXÃO TCP (sem tls mesmo)
 protocol = "tcp"
 internal_port = 998
 [[services.ports]]
 port = 998
 
-[[services]] # CONEXÃO QUIC {OK} ✅✅✅✅✅✅✅✅✅
+[[services]] # CONEXÃO QUIC
 protocol = "udp"
 internal_port = 997
 [[services.ports]]
 port = 997
 handlers = ["tls"]
 
-[[services]] # DASHBOARD {OK} ✅✅✅✅✅✅✅✅✅
+[[services]] # DASHBOARD
 internal_port = 9999
 protocol = "tcp"
 [[services.ports]]
 port = 9999
 handlers = ["tls"]
 
-[[services]] # (CLIENTES) DASHBOARD {OK} ✅✅✅✅✅✅✅✅✅
+[[services]] # (CLIENTES) DASHBOARD
 protocol = "tcp"
 internal_port = 999
 [[services.ports]]
@@ -118,9 +118,9 @@ internal_port = 3000
 port = 3000
 handlers = ["tls"]
 
-###################################################### <FAIXA 8300>
+###################################################### <FAIXA 8300> [Syncthing]
 
-[[services]] # [Syncthing] {OK} ✅✅✅✅✅✅✅✅✅
+[[services]]
 protocol = "tcp"
 internal_port = 1384
 [[services.ports]]
@@ -155,21 +155,7 @@ internal_port = 5384
 port = 5384
 handlers = ["tls"]
 
-[[services]] # [STUN] {OK} ✅✅✅✅✅✅✅✅✅
-protocol = "udp"
-internal_port = 8478
-[[services.ports]]
-port = 8478
-handlers = ["tls"]
-
-[[services]]
-protocol = "udp"
-internal_port = 8479
-[[services.ports]]
-port = 8479
-handlers = ["tls"]
-
-###################################################### <FAIXA 8400> [Files] {OK} ✅✅✅✅✅✅✅✅✅
+###################################################### <FAIXA 8400> [Files]
 
 [[services]]
 protocol = "tcp"
@@ -206,7 +192,7 @@ internal_port = 5445
 port = 5445
 handlers = ["tls", "http"]
 
-###################################################### <FAIXA 8700> [Screen] {OK} ✅✅✅✅✅✅✅✅✅
+###################################################### <FAIXA 8700> [Screen]
 
 [[services]]
 protocol = "tcp"
@@ -243,95 +229,4 @@ internal_port = 5777
 port = 5777
 handlers = ["tls"]
 
-###################################################### <FAIXA 8800> [NATS]
-
-# [[services]] # DASHBOARD
-# internal_port = 8886
-# protocol = "tcp"
-# [[services.ports]]
-# port = 8886
-# handlers = ["tls"]
-
-# [[services]] # LEGACY (HTTP / Websocket) [bridge]
-# internal_port = 8887
-# protocol = "tcp"
-# [[services.ports]]
-# port = 8887
-# handlers = ["tls"]
-
-# [[services]] # AVANÇADOS (Chrome / Node) <Websocket>
-# internal_port = 8888
-# protocol = "tcp"
-# [[services.ports]]
-# port = 8888
-# handlers = ["tls"]
-
-# [[services]] # (CLIENTES) DASHBOARD
-# internal_port = 1886
-# protocol = "tcp"
-# [[services.ports]]
-# port = 1886
-# handlers = ["tls"]
-
-# [[services]]
-# internal_port = 2886
-# protocol = "tcp"
-# [[services.ports]]
-# port = 2886
-# handlers = ["tls"]
-
-# [[services]]
-# internal_port = 3886
-# protocol = "tcp"
-# [[services.ports]]
-# port = 3886
-# handlers = ["tls"]
-
-# [[services]]
-# internal_port = 4886
-# protocol = "tcp"
-# [[services.ports]]
-# port = 4886
-# handlers = ["tls"]
-
-# [[services]]
-# internal_port = 5886
-# protocol = "tcp"
-# [[services.ports]]
-# port = 5886
-# handlers = ["tls"]
-
-# [[services]] # (CLIENTES) AVANÇADOS (Chrome / Node) <Websocket>
-# protocol = "tcp"
-# internal_port = 1888
-# [[services.ports]]
-# port = 1888
-# handlers = ["tls"]
-
-# [[services]]
-# protocol = "tcp"
-# internal_port = 2888
-# [[services.ports]]
-# port = 2888
-# handlers = ["tls"]
-
-# [[services]]
-# protocol = "tcp"
-# internal_port = 3888
-# [[services.ports]]
-# port = 3888
-# handlers = ["tls"]
-
-# [[services]]
-# protocol = "tcp"
-# internal_port = 4888
-# [[services.ports]]
-# port = 4888
-# handlers = ["tls"]
-
-# [[services]]
-# protocol = "tcp"
-# internal_port = 5888
-# [[services.ports]]
-# port = 5888
-# handlers = ["tls"]
+###################################################### <FAIXA 8800>
