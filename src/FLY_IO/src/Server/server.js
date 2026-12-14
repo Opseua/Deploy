@@ -108,9 +108,9 @@ function serverFlyio() {
             let { status, headers, body, } = await handle({
                 'isHttp': true, 'method': req.method, 'url': req.url, getBody, confSecurityPass, actions, tag, 'format': (obj) => outRet({ obj, }), ...createRoute({ 'label': 'LEGACY_HTTP', 'roomOrigin': 'LEGACY_HTTP', tag, }),
             }); res.writeHead(status, headers); res.end(body);
-        } catch (e) {
-            logError({ 'where': 'HTTP erro', 'catchErr': e, }); if (res.writableEnded) { return; } if (!res.headersSent) { res.writeHead(502, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', }); }
-            res.end(JSON.stringify({ 'ret': false, 'msg': `${tag}: ERRO | ${e}`, }));
+        } catch (catchErr) {
+            logError({ 'where': 'HTTP erro', catchErr, }); if (res.writableEnded) { return; } if (!res.headersSent) { res.writeHead(502, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', }); }
+            res.end(JSON.stringify({ 'ret': false, 'msg': `${tag}: ERRO | ${catchErr}`, }));
         }
     });
 
@@ -121,9 +121,10 @@ function serverFlyio() {
         if (!rateLimit({ 'identification': `CONNECTION|${ip}`, 'maxCall': 10, 'windowSec': 60, })) { return ws.close(4429); }
 
         // CONEXÃO: o handle valida URL, senha (primeiro) e sala, e devolve { room, advanced, type }. Recusa → manda o motivo e fecha com o código que ele devolveu (4400 | 4401)
-        let conn; try { conn = await handle({ 'phase': 'connect', 'url': req.url, 'headers': req.headers, confSecurityPass, tag, }); } catch (catchErr) { logError({ 'where': 'WS connect erro', catchErr, }); return ws.close(1011); }
-        if (!conn.ret) { let { code, ...retRefused } = conn; send(ws, retRefused); return ws.close(code ?? 4400); } if (ws.readyState !== 1) { return; } let { room: roomCurrent, advanced, type, } = conn.res;
-        ws['advanced'] = advanced; function alertConnection(live) { logConsole(`${live ? `🟢` : live === null ? `❌` : `🔴`} ${roomCurrent} (${advanced ? 'advanced' : 'legacy'})${live === null ? ` [não está vivo]` : ``}`); }
+        let conn; try { conn = await handle({ 'phase': 'connect', 'url': req.url, 'headers': req.headers, confSecurityPass, tag, }); }
+        catch (catchErr) { logError({ 'where': 'WS connect erro', catchErr, }); return ws.close(1011); } if (!conn.ret) { let { code, ...retRefused } = conn; send(ws, retRefused); return ws.close(code ?? 4400); }
+        if (ws.readyState !== 1) { return; } let { 'room': roomCurrent, advanced, type, } = conn.res; ws['advanced'] = advanced;
+        function alertConnection(live) { logConsole(`${live ? `🟢` : live === null ? `❌` : `🔴`} ${roomCurrent} (${advanced ? 'advanced' : 'legacy'})${live === null ? ` [não está vivo]` : ``}`); }
 
         // eslint-disable-next-line custom/regraA
         let clientId = genId(), client = { ws, 'lastMessage': now(), 'connection': formatDate(), advanced, type, }; (rooms[roomCurrent] ??= {})[clientId] = client; alertConnection(true); let keepAlive = checkConnection({
@@ -145,7 +146,7 @@ function serverFlyio() {
     });
 
     app.on('upgrade', (req, socket, head) => { try { wss.handleUpgrade(req, socket, head, (ws) => wss.emit('connection', ws, req)); } catch (catchErr) { logError({ 'where': 'upgrade erro', catchErr, }); socket.destroy(); } });
-    app.on('error', (catchErr) => { logError({ 'where': 'HTTP server erro', catchErr, }); process.exit(1); }); app.listen(portWsHttp, '0.0.0.0', () => logConsole(`<<Server>> RODANDO NA PORTA: ${portWsHttp} (WS/HTTP)`));
+    app.on('error', (catchErr) => { logError({ 'where': 'HTTP server erro', catchErr, }); process.exit(1); }); app.listen(portWsHttp, '0.0.0.0', () => logConsole(`<<<Server>>> RODANDO NA PORTA: ${portWsHttp} (WS/HTTP)`));
 }
 
 serverFlyio();

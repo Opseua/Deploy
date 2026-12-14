@@ -21,8 +21,8 @@ async function serverCloudflare({ request, env, ctx, } = {}) {
             'isHttp': true, 'method': request.method, 'url': request.url, 'getBody': () => request.text(), 'confSecurityPass': env.confSecurityPass, tag, 'waitUntil': (p) => ctx.waitUntil(p),
         });
         return new Response(body, { status, headers, });
-    } catch (e) {
-        return new Response(JSON.stringify({ 'ret': false, 'msg': `${tag}: ERRO | ${e}`, }), { 'status': 502, 'headers': { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', }, });
+    } catch (catchErr) {
+        return new Response(JSON.stringify({ 'ret': false, 'msg': `${tag}: ERRO | ${catchErr}`, }), { 'status': 502, 'headers': { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', }, });
     }
 }
 

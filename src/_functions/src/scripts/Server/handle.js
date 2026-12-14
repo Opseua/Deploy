@@ -31,13 +31,13 @@
 import { logConsole, bodyBytesMaxHttp, bodyBytesMaxWs, maxAwaitMax, outRet } from '../../../../Functions/scripts/Server/utilities.js';
 
 // ── REQUISIÇÃO: só faz o PARSE (HTTP e upgrade do WS). Devolve { method, url, headers, params, body } (params = null se a URL for inválida | body: POST = corpo (getBody) | senão URL param 'body') ──
-async function objReq({ method, url, headers, getBody, } = {}) {
-    let params; try { params = url.includes('?') ? urlParams(url) : {}; } catch (e) { params = null; } return { method, url, headers, params, };
+async function objReq({ method, url, headers, } = {}) {
+    let params; try { params = url.includes('?') ? urlParams(url) : {}; } catch (catchErr) { params = null; } return { method, url, headers, params, };
 }
 
 // ── Tipo de quem conectou, deduzido pelos headers do upgrade (palpite): tem Origin ou parece navegador (inclui extensão do Chrome) → BROWSER | resto → NODE ──
 function getType({ headers = {}, } = {}) {
-    let origin = headers.origin, user_agent = headers['user-agent']; return origin?.includes(`chrome-extension`) ? 'EXTENSION' : user_agent?.includes(`Mozilla`) ? 'HTML' : user_agent?.includes(`node`) ? 'NODE' : 'OUTRO'
+    let origin = headers.origin, user_agent = headers['user-agent']; return origin?.includes(`chrome-extension`) ? 'EXTENSION' : user_agent?.includes(`Mozilla`) ? 'HTML' : user_agent?.includes(`node`) ? 'NODE' : 'OUTRO';
 }
 
 // ── PORTA ÚNICA: HTTP (Cloudflare e Fly.io) e WS (Fly.io) ─────────────────────
@@ -70,7 +70,7 @@ async function handle({ isHttp, phase = 'message', method, url, headers, getBody
 
         // legacy (HTTP ou WS não avançado) = formato curto
         let ret = await handleMessage({ 'method': isHttp ? method : 'WS', body, sendToRoom, replyToMessage, waitUntil, }); return out(isHttp || !advanced ? outRet({ 'obj': ret, }) : ret);
-    } catch (e) { if (!isHttp) { throw e; } logConsole(`⚠️ [${tag}] | ${String(e?.stack ?? e)}`); return fail(`ERRO INTERNO`); } // WS: o erro sobe para o catch do servidor, como antes
+    } catch (catchErr) { if (!isHttp) { throw catchErr; } logConsole(`⚠️ [${tag}] | ${String(catchErr?.stack ?? catchErr)}`); return fail(`ERRO INTERNO`); } // WS: o erro sobe para o catch do servidor, como antes
 }
 
 // ── MENSAGEM: valida o body e decide enviar / responder / executar aqui (antigo corpo do handle, sem a senha) ──
@@ -81,7 +81,7 @@ async function handleMessage({ method, body, sendToRoom, replyToMessage, waitUnt
 
     // VALIDAÇÕES GERAIS
     if (!['GET', 'POST', 'WS',].includes(method)) { return fail(`MÉTODOS ACEITOS: [GET, POST]`); } if (typeof body !== 'string' || body.trim() === '') { return fail(`BODY VAZIO OU INEXISTENTE`); }
-    try { body = JSON.parse(body); } catch (e) { return fail(`BODY NÃO É UM JSON VÁLIDO`); } if (getTypeof(body) !== 'object') { return fail(`BODY DEVE SER {'room','messageId','maxAwait','message'}`); }
+    try { body = JSON.parse(body); } catch (catchErr) { return fail(`BODY NÃO É UM JSON VÁLIDO`); } if (getTypeof(body) !== 'object') { return fail(`BODY DEVE SER {'room','messageId','maxAwait','message'}`); }
 
     // CAMINHO: 'send' (para um cliente) | 'reply' (resposta a um cliente) | 'local' (executa aqui)
     let { room, messageId, maxAwait, message, } = body; let canForward = getTypeof(sendToRoom) === 'function' && getTypeof(replyToMessage) === 'function';
