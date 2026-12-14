@@ -65,7 +65,7 @@ async function handle({ isHttp, phase = 'message', method, url, headers, getBody
         if (isHttp) { body = (req.method === 'POST' && getBody) ? await getBody() : req.params.body; } // só lê o body depois da senha (e não lê em ?action=, que ignora o body)
 
         // TAMANHO DO BODY (HTTP e WS 'message'). body = null: o servidor já cortou a leitura por ser grande demais
-        let bytes = bodyBytes ?? (typeof body !== 'string' ? 0 : body.length * 3 <= bodyBytesMaxHttp ? body.length : new TextEncoder().encode(body).length); // só codifica se puder passar do limite
+        let bytes = bodyBytes ?? (getTypeof(body) !== 'string' ? 0 : body.length * 3 <= bodyBytesMaxHttp ? body.length : new TextEncoder().encode(body).length); // só codifica se puder passar do limite
         if (body === null || bytes > (isHttp ? bodyBytesMaxHttp : bodyBytesMaxWs)) { return fail(isHttp ? `BODY MUITO GRANDE` : `BODY MUITO GRANDE MANDE POR HTTP`); }
 
         // legacy (HTTP ou WS não avançado) = formato curto
@@ -80,7 +80,7 @@ async function handleMessage({ method, body, sendToRoom, replyToMessage, waitUnt
     let rulesFun = { 'keepOnly': true, 'keys': { 'name': { 'required': true, 'types': ['string',], }, 'retInf': { 'types': ['boolean',], 'default': true, }, 'par': { 'required': true, 'types': ['object', 'array',], }, }, };
 
     // VALIDAÇÕES GERAIS
-    if (!['GET', 'POST', 'WS',].includes(method)) { return fail(`MÉTODOS ACEITOS: [GET, POST]`); } if (typeof body !== 'string' || body.trim() === '') { return fail(`BODY VAZIO OU INEXISTENTE`); }
+    if (!['GET', 'POST', 'WS',].includes(method)) { return fail(`MÉTODOS ACEITOS: [GET, POST]`); } if (getTypeof(body) !== 'string' || body.trim() === '') { return fail(`BODY VAZIO OU INEXISTENTE`); }
     try { body = JSON.parse(body); } catch (catchErr) { return fail(`BODY NÃO É UM JSON VÁLIDO`); } if (getTypeof(body) !== 'object') { return fail(`BODY DEVE SER {'room','messageId','maxAwait','message'}`); }
 
     // CAMINHO: 'send' (para um cliente) | 'reply' (resposta a um cliente) | 'local' (executa aqui)
@@ -88,7 +88,7 @@ async function handleMessage({ method, body, sendToRoom, replyToMessage, waitUnt
     let path = !canForward ? 'local' : room !== undefined ? 'send' : messageId !== undefined ? 'reply' : 'local';
 
     if (path !== 'local') { // o remetente reconhece a resposta até em erros de validação
-        if (typeof messageId !== 'string' && messageId !== undefined || messageId === '') { return fail(`'messageId' DEVE SER STRING`); } if (messageId) { echo = path === 'send' ? { messageId, } : { 'replyTo': messageId, }; }
+        if (getTypeof(messageId) !== 'string' && messageId !== undefined || messageId === '') { return fail(`'messageId' DEVE SER STRING`); } if (messageId) { echo = path === 'send' ? { messageId, } : { 'replyTo': messageId, }; }
     }
 
     // VALIDAR O BODY (por caminho). 'keepOnly' descarta as chaves que não valem para o caminho (ex.: room/messageId no Cloudflare)
@@ -98,9 +98,9 @@ async function handleMessage({ method, body, sendToRoom, replyToMessage, waitUnt
                 'room': { 'required': true, 'types': ['string',], }, 'messageId': { 'types': ['string',], }, 'maxAwait': { 'types': ['number',], 'default': 0, }, 'message': { 'required': true, 'types': ['object',], },
             },
         }, 'reply': { 'keepOnly': true, 'keys': { 'messageId': { 'required': true, 'types': ['string',], }, 'message': { 'required': true, }, }, },
-    }; let retBody = validatePar({ 'par': body, 'rules': rulesBody[path], nameFun, }); if (!retBody.ret) { return fin(retBody); } ({ room, messageId, maxAwait, message, } = retBody.res);
-    if (path === 'reply') { return fin(await replyToMessage({ messageId, message, })); } if (path === 'send' && (typeof room !== 'string' || room === '')) { return fail(`'room' DEVE SER STRING`); }
-    if (maxAwait !== undefined) { if (typeof maxAwait !== 'number' || !(maxAwait >= 0)) { return fail(`'maxAwait' DEVE SER >= 0`); } if (maxAwait > maxAwaitMax) { return fail(`'maxAwait' ACIMA DO MÁXIMO (${maxAwaitMax}s)`); } }
+    }; let retBody = validatePar({ 'par': body, 'rules': rulesBody[path], nameFun, }); if (!retBody.ret) { return fin(retBody); } ({ room, messageId, maxAwait, message, } = retBody.res); let xxx = `'maxAwait' ACIMA DO MÁXIMO`;
+    if (path === 'reply') { return fin(await replyToMessage({ messageId, message, })); } if (path === 'send' && (getTypeof(room) !== 'string' || room === '')) { return fail(`'room' DEVE SER STRING`); }
+    if (maxAwait !== undefined) { if (getTypeof(maxAwait) !== 'number' || !(maxAwait >= 0)) { return fail(`'maxAwait' DEVE SER >= 0`); } if (maxAwait > maxAwaitMax) { return fail(`${xxx} (${maxAwaitMax}s)`); } }
 
     // MESSAGE: CHECAR OBJETO
     if (getTypeof(message) !== 'object') { return fail(`'message' DEVE SER {'name','par'} OU {'funs': [{'name','par'}]}`); } let isArr = getTypeof(message.funs) === 'array'; let list = isArr ? message.funs : [message,];

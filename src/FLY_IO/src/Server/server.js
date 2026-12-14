@@ -34,7 +34,7 @@ import { setRet, genMessageId, checkConnection, checkConnectionDelay, formatDate
 // (rooms e pending SEM protótipo: sala/messageId vindos da rede, como '__proto__', não colidem com nada)
 let rooms = Object.create(null), pending = Object.create(null); let genId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`; // genId = id de CLIENTE (o de mensagem é o genMessageId)
 let logError = ({ where, catchErr, }) => logConsole(`⚠️ [${where}] | ${String(catchErr?.stack ?? catchErr)}`);
-let send = (ws, obj) => { if (ws.readyState !== 1) { return false; } ws.send(typeof obj === 'string' ? obj : JSON.stringify(obj)); return true; };
+let send = (ws, obj) => { if (ws.readyState !== 1) { return false; } ws.send(getTypeof(obj) === 'string' ? obj : JSON.stringify(obj)); return true; };
 
 // Rede de segurança: NÃO substitui os try/catch, só evita que um erro esquecido derrube o servidor
 process.on('uncaughtException', (catchErr) => logError({ 'where': 'uncaughtException', catchErr, })); process.on('unhandledRejection', (catchErr) => logError({ 'where': 'unhandledRejection', catchErr, }));
